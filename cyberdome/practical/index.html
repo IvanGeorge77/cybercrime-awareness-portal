@@ -6,26 +6,40 @@
   <title>Practical Lab | CyberDome</title>
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/activities.css" />
-</head>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  </head>
 <body>
   <a href="#main" class="skip-link">Skip to main content</a>
-
-  <header>
-    <div class="header-inner">
-      <a href="../index.html" class="logo">
-        <span class="badge">CYBERDOME</span> CyberDome
-      </a>
-      <nav aria-label="Main navigation">
-        <ul>
-          <li><a href="../index.html">Home</a></li>
-          <li><a href="../learn/index.html">Learning Hub</a></li>
-          <li><a href="index.html" class="active">Practical Lab</a></li>
-          <li><a href="../quiz/index.html">Quiz</a></li>
-        </ul>
-      </nav>
+  <div class="cd-layout">
+  <aside class="cd-sidebar" id="cd-sidebar" aria-label="Portal navigation">
+    <div class="cd-brand"><a href="../index.html" class="cd-brand-link"><span class="cd-brand-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span>
+      <span class="cd-brand-text"><span class="cd-brand-name">CYBERDOME</span><span class="cd-brand-sub">Cybercrime Awareness Portal</span></span></a><button type="button" class="cd-nav-close" id="cd-nav-close" aria-label="Close navigation menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <nav class="cd-nav" aria-label="Main portal navigation">
+      <ul class="cd-nav-list"><li><a href="../index.html" class="cd-nav-link"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg><span class="cd-nav-label">Home</span></a></li><li><a href="../about.html" class="cd-nav-link"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span class="cd-nav-label">About CyberDome</span></a></li><li class="cd-has-submenu">
+          <div class="cd-nav-row"><a href="../learn/index.html" class="cd-nav-link"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span class="cd-nav-label">Learning Hub</span></a><button type="button" class="cd-submenu-toggle" aria-expanded="false" aria-controls="cd-submenu-learn" aria-label="Toggle Learning Hub submenu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+          <ul class="cd-submenu" id="cd-submenu-learn"><li><a href="../learn/phishing.html" class="cd-nav-link"><span class="cd-nav-label">Phishing</span></a></li><li><a href="../learn/upi-fraud.html" class="cd-nav-link"><span class="cd-nav-label">UPI and Online Payment Fraud</span></a></li><li><a href="../learn/otp-scams.html" class="cd-nav-link"><span class="cd-nav-label">OTP Scams</span></a></li><li><a href="../learn/social-engineering.html" class="cd-nav-link"><span class="cd-nav-label">Social Engineering</span></a></li><li><a href="../learn/identity-theft.html" class="cd-nav-link"><span class="cd-nav-label">Identity Theft</span></a></li><li><a href="../learn/cyberbullying.html" class="cd-nav-link"><span class="cd-nav-label">Cyberbullying</span></a></li></ul>
+        </li><li class="cd-has-submenu cd-parent-active">
+          <div class="cd-nav-row"><a href="../practical/index.html" class="cd-nav-link cd-active"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v6L4.5 18a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 8V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></svg><span class="cd-nav-label">Practical Lab</span></a><button type="button" class="cd-submenu-toggle" aria-expanded="false" aria-controls="cd-submenu-practical" aria-label="Toggle Practical Lab submenu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+          <ul class="cd-submenu" id="cd-submenu-practical"><li><a href="../practical/phishing-game.html" class="cd-nav-link"><span class="cd-nav-label">Phishing Email Detection</span></a></li><li><a href="../practical/sms-game.html" class="cd-nav-link"><span class="cd-nav-label">SMS Scam Detection</span></a></li><li><a href="../practical/password-game.html" class="cd-nav-link"><span class="cd-nav-label">Password Making Challenge</span></a></li><li><a href="../practical/cyber-crime-cases.html" class="cd-nav-link"><span class="cd-nav-label">Cybercrime Investigation Lab</span></a></li></ul>
+        </li><li class="cd-has-submenu">
+          <div class="cd-nav-row"><a href="../simulations/index.html" class="cd-nav-link"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="m10 9 5 3-5 3Z"/><path d="M8 21h8"/><path d="M12 18v3"/></svg><span class="cd-nav-label">Simulation Lab</span></a><button type="button" class="cd-submenu-toggle" aria-expanded="false" aria-controls="cd-submenu-simulations" aria-label="Toggle Simulation Lab submenu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+          <ul class="cd-submenu" id="cd-submenu-simulations"><li><a href="../simulations/phishing.html" class="cd-nav-link"><span class="cd-nav-label">Compromised University Account</span></a></li><li><a href="../simulations/upi.html" class="cd-nav-link"><span class="cd-nav-label">UPI Collect Request Fraud</span></a></li></ul>
+        </li><li><a href="../quiz/index.html" class="cd-nav-link"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg><span class="cd-nav-label">Quiz &amp; Assessment</span></a></li><li><a href="../toolkit/index.html" class="cd-nav-link"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span class="cd-nav-label">Safety Toolkit</span></a></li><li><a href="../progress/index.html" class="cd-nav-link"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 14l4-4 3 3 5-6"/></svg><span class="cd-nav-label">My Progress</span></a></li><li><hr class="cd-nav-divider" /></li><li><a href="../resources.html" class="cd-nav-link"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg><span class="cd-nav-label">Contact &amp; Resources</span></a></li></ul>
+    </nav>
+    <div class="cd-sidebar-foot">
+      <button type="button" class="cd-collapse-btn" id="cd-collapse-btn" aria-expanded="true" aria-label="Collapse sidebar"><svg class="cd-collapse-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg><span class="cd-nav-label">Collapse sidebar</span></button>
+      <p class="cd-sidebar-note">Educational portal for students. Progress is saved only in this browser.</p>
     </div>
-  </header>
-
+  </aside>
+  <div class="cd-sidebar-backdrop" id="cd-sidebar-backdrop"></div>
+  <div class="cd-main-wrap">
+  <div class="cd-topbar">
+      <button type="button" class="cd-menu-btn" id="cd-menu-btn" aria-expanded="false" aria-controls="cd-sidebar" aria-label="Open navigation menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
+      <nav class="cd-breadcrumb" aria-label="Breadcrumb"><ol><li><a href="../index.html">Home</a></li><li aria-current="page">Practical Lab</li></ol></nav>
+      <span class="cd-topbar-context">Practical Lab</span>
+    </div>
   <main id="main" class="page-container">
     <div class="section-hero">
       <h1>Practical Lab</h1>
@@ -37,7 +51,8 @@
         <div class="activity-icon">&#128207;</div>
         <div class="difficulty-badge difficulty-beginner">Mixed Levels</div>
         <h3>Phishing Email Detection</h3>
-        <p>Investigate 10 fictional emails ranging from fake university notices to supplier impersonation. Classify each as legitimate or suspicious and learn the warning signs.</p>
+        <p>Investigate 15 fictional emails across three difficulty levels — from fake university notices to supplier impersonation. Inspect senders, links and headers, then classify each message as legitimate or suspicious.</p>
+        <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:0.75rem;"><strong style="color:var(--text-main);">You will learn:</strong> inspect senders, links and headers, and classify messages with feedback. <span data-best-for="cd_practical_phishing_best" data-best-suffix=" / 300 campaign best" style="color:#6ee7b7; font-weight:600;"></span></p>
         <a href="phishing-game.html" class="btn btn-primary">Start Investigation</a>
       </article>
 
@@ -45,7 +60,8 @@
         <div class="activity-icon">&#128241;</div>
         <div class="difficulty-badge difficulty-beginner">Mixed Levels</div>
         <h3>SMS Scam Detection</h3>
-        <p>Examine 10 fictional text messages including delivery scams, UPI fraud, and fake job offers. Identify scams and understand how SMS fraud works.</p>
+        <p>Examine 15 fictional text messages including delivery scams, UPI fraud, and fake job offers. Identify scams and understand how SMS fraud works.</p>
+        <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:0.75rem;"><strong style="color:var(--text-main);">You will learn:</strong> spot fake delivery alerts, bank warnings and job/UPI scams by SMS. <span data-best-for="cd_practical_sms_best" style="color:#6ee7b7; font-weight:600;"></span></p>
         <a href="sms-game.html" class="btn btn-primary">Start Investigation</a>
       </article>
 
@@ -54,6 +70,7 @@
         <div class="difficulty-badge difficulty-intermediate">Intermediate</div>
         <h3>Password Making Challenge</h3>
         <p>Build strong sample passwords in fictional scenarios. Get instant feedback on length, complexity, and common patterns. Never enter real passwords.</p>
+        <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:0.75rem;"><strong style="color:var(--text-main);">You will learn:</strong> what makes a sample password strong, with a live meter and checklist. <span data-best-for="cd_practical_password_best" style="color:#6ee7b7; font-weight:600;"></span></p>
         <a href="password-game.html" class="btn btn-primary">Start Challenge</a>
       </article>
 
@@ -62,6 +79,7 @@
         <div class="difficulty-badge difficulty-beginner">Beginner to Expert</div>
         <h3>Cybercrime Investigation Lab</h3>
         <p>Investigate 6 real-world inspired cybercrime cases including fee discount scams, digital arrest impersonation, UPI fraud, and fake government notices. Analyze evidence and make decisions.</p>
+        <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:0.75rem;"><strong style="color:var(--text-main);">You will learn:</strong> how staged decisions and evidence reveal fraud patterns. <span data-best-for="cd_case_best" style="color:#6ee7b7; font-weight:600;"></span></p>
         <a href="cyber-crime-cases.html" class="btn btn-primary">Start Investigation</a>
       </article>
     </div>
@@ -77,10 +95,47 @@
     </div>
   </main>
 
-  <footer>
-    CyberDome | Stay Alert. Stay Safe. Stay Secure.
+  <footer class="cd-footer">
+    <div class="cd-footer-inner">
+      <div>
+        <p class="cd-footer-brand"><span class="cd-brand-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="cd-footer-brand-name">CYBERDOME</span></p>
+        <p>A cybercrime awareness portal for school and college students: learn to recognise online threats, practise with fictional scenarios, and build safer digital habits.</p>
+        <p class="cd-disclaimer">CyberDome is an educational portal. It does not register or investigate cybercrime complaints. Report fraud in India on <strong>1930</strong> or at <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener">cybercrime.gov.in</a>.</p>
+      </div>
+      <nav aria-label="Footer quick navigation">
+        <h3>Quick Navigation</h3>
+        <ul>
+          <li><a href="../index.html">Home</a></li>
+          <li><a href="../about.html">About CyberDome</a></li>
+          <li><a href="../simulations/index.html">Simulation Lab</a></li>
+          <li><a href="../quiz/index.html">Quiz &amp; Assessment</a></li>
+          <li><a href="../toolkit/index.html">Safety Toolkit</a></li>
+          <li><a href="../progress/index.html">My Progress</a></li>
+          <li><a href="../resources.html">Contact &amp; Resources</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Footer learning links">
+        <h3>Learning Hub</h3>
+        <ul><li><a href="../learn/phishing.html">Phishing</a></li><li><a href="../learn/upi-fraud.html">UPI and Online Payment Fraud</a></li><li><a href="../learn/otp-scams.html">OTP Scams</a></li><li><a href="../learn/social-engineering.html">Social Engineering</a></li><li><a href="../learn/identity-theft.html">Identity Theft</a></li><li><a href="../learn/cyberbullying.html">Cyberbullying</a></li></ul>
+      </nav>
+      <nav aria-label="Footer practical links">
+        <h3>Practical Lab</h3>
+        <ul><li><a href="../practical/phishing-game.html">Phishing Email Detection</a></li><li><a href="../practical/sms-game.html">SMS Scam Detection</a></li><li><a href="../practical/password-game.html">Password Making Challenge</a></li><li><a href="../practical/cyber-crime-cases.html">Cybercrime Investigation Lab</a></li></ul>
+        <h3 style="margin-top:1rem;">Official Reporting</h3>
+        <ul>
+          <li>Financial fraud helpline: <strong>1930</strong></li>
+          <li><a href="https://cybercrime.gov.in/" target="_blank" rel="noopener">cybercrime.gov.in</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="cd-footer-bottom">
+      <p style="margin:0;">&copy; <span data-cd-year>2026</span> CyberDome — Cybercrime Awareness Portal. For education only; all scenarios are fictional. Stay Alert. Stay Safe. Stay Secure.</p>
+    </div>
   </footer>
+  </div>
+  </div>
 
   <script src="../js/practical.js"></script>
+  <script src="../js/main.js"></script>
 </body>
 </html>
