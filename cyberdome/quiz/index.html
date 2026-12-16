@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz & Assessment | CyberDome</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/activities.css" />
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to main content</a>
+
+  <header>
+    <div class="header-inner">
+      <a href="../index.html" class="logo">
+        <span class="badge">CYBERDOME</span> CyberDome
+      </a>
+      <nav aria-label="Main navigation">
+        <ul>
+          <li><a href="../index.html">Home</a></li>
+          <li><a href="../learn/index.html">Learning Hub</a></li>
+          <li><a href="../practical/index.html">Practical Lab</a></li>
+          <li><a href="index.html" class="active">Quiz</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="page-container">
+    <div class="section-hero">
+      <h1>Quiz & Assessment</h1>
+      <p>18 challenging questions across 6 cybersecurity topics. Tests practical decision-making, not just memorisation.</p>
+    </div>
+
+    <div class="quiz-progress-wrap">
+      <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem; font-size:0.85rem; color:var(--text-muted);">
+        <span>Topic: <span id="current-topic" style="color:#64ffda; font-weight:600;"></span></span>
+        <span id="progress-text">Question 1 of 18</span>
+      </div>
+      <div class="progress-container">
+        <div class="progress-bar" id="progress-bar"></div>
+      </div>
+    </div>
+
+    <div class="card" id="quiz-card">
+      <form id="quiz-form" novalidate>
+        <div id="question-area">
+          <div class="question-block">
+            <h3 class="question-text" id="question-text"></h3>
+            <div class="quiz-options" id="options-container"></div>
+          </div>
+        </div>
+
+        <div class="quiz-actions">
+          <button type="button" class="btn btn-primary" id="next-question" style="display:none;">Next Question</button>
+          <button type="button" class="btn btn-primary" id="submit-quiz">Submit Quiz</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="quiz-results" class="quiz-results">
+      <h2>Assessment Results</h2>
+      <div class="score-display" id="final-score">0 / 18</div>
+      <div class="percentage" id="percentage">0%</div>
+      <div class="performance-level" id="performance"></div>
+
+      <h3 style="color:#fff; margin-top:2rem; margin-bottom:1rem;">Review Your Answers</h3>
+      <div class="review-list" id="review-list"></div>
+
+      <button type="button" class="btn btn-secondary" id="restart-quiz">Restart Quiz</button>
+    </div>
+  </main>
+
+  <footer>
+    CyberDome | Stay Alert. Stay Safe. Stay Secure.
+  </footer>
+
+  <script src="../js/quiz.js"></script>
+</body>
+</html>

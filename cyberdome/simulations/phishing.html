@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>University Account Simulation | CyberDome</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/activities.css" />
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to main content</a>
+
+  <header>
+    <div class="header-inner">
+      <a href="../index.html" class="logo">
+        <span class="badge">CYBERDOME</span> CyberDome
+      </a>
+      <nav aria-label="Main navigation">
+        <ul>
+          <li><a href="../index.html">Home</a></li>
+          <li><a href="../learn/index.html">Learning Hub</a></li>
+          <li><a href="../practical/index.html">Practical Lab</a></li>
+          <li><a href="../quiz/index.html">Quiz</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="page-container">
+    <div class="section-hero">
+      <h1>Compromised University Account</h1>
+      <p>Investigate a suspicious university IT email. Make decisions at each step and see the consequences of your choices.</p>
+    </div>
+
+    <div class="card">
+      <h2>Investigation: Suspicious IT Email</h2>
+      <p style="color:var(--text-muted); margin-bottom:1rem;">You received an email claiming your university account is compromised. Investigate before acting.</p>
+
+      <div class="sim-email">
+        <div class="email-header-grid">
+          <span class="email-label">From</span>
+          <span class="email-value mono" id="uni-sender"></span>
+          <span class="email-label">Subject</span>
+          <span class="email-value" id="uni-subject"></span>
+        </div>
+        <div class="email-body" id="uni-body"></div>
+      </div>
+
+      <div class="challenge-header">
+        <div class="challenge-meta">
+          <span id="uni-progress-text">Step 1 of 2</span>
+        </div>
+        <div class="score-pill" id="uni-score">0 points</div>
+      </div>
+      <div class="progress-container">
+        <div class="progress-bar" id="uni-progress-bar"></div>
+      </div>
+
+      <div id="uni-sim-container">
+        <h3 id="uni-step-title"></h3>
+        <p id="uni-step-question" style="color:var(--text-main); margin-bottom:1rem;"></p>
+        <div class="sim-actions" id="uni-options-list"></div>
+        <div class="feedback" id="uni-feedback"></div>
+        <div style="display:flex; gap:0.75rem; justify-content:center; margin-top:1rem;">
+          <button type="button" class="btn btn-primary" id="uni-next" style="display:none;">Next Step</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="uni-sim-result" class="card" style="display:none;">
+      <h2>Investigation Result</h2>
+      <div class="score-big" id="uni-final-score">0</div>
+      <div class="score-msg">You scored <span id="uni-percent">0</span>% on this simulation.</div>
+      <div class="performance-level" id="uni-performance"></div>
+      <h3 style="color:#fff; margin-top:1.5rem; margin-bottom:0.75rem;">Key Learning Points</h3>
+      <ul id="uni-learning-points" style="color:var(--text-muted); padding-left:1.25rem; line-height:1.8;"></ul>
+      <button type="button" class="btn btn-primary" id="uni-restart">Restart Simulation</button>
+    </div>
+  </main>
+
+  <footer>
+    CyberDome | Stay Alert. Stay Safe. Stay Secure.
+  </footer>
+
+  <script src="../js/simulations.js"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cybercrime Investigation Lab | CyberDome</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/activities.css" />
+</head>
+<body>
+  <a href="#main" class="skip-link">Skip to main content</a>
+
+  <header>
+    <div class="header-inner">
+      <a href="../index.html" class="logo">
+        <span class="badge">CYBERDOME</span> CyberDome
+      </a>
+      <nav aria-label="Main navigation">
+        <ul>
+          <li><a href="../index.html">Home</a></li>
+          <li><a href="../learn/index.html">Learning Hub</a></li>
+          <li><a href="index.html" class="active">Practical Lab</a></li>
+          <li><a href="../quiz/index.html">Quiz</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="page-container">
+    <div class="section-hero">
+      <h1>Cybercrime Investigation Lab</h1>
+      <p>Investigate real-world inspired cybercrime cases. Analyze fictional evidence, make decisions, and learn safety lessons from reported incidents.</p>
+    </div>
+
+    <div class="card" id="case-container">
+      <!-- Case investigation content injected by JavaScript -->
+    </div>
+
+    <div id="case-result" class="score-card" style="display:none;">
+      <h2>Investigation Complete</h2>
+      <div class="score-big" id="case-final-score">0</div>
+      <div class="score-msg" id="case-score-msg"></div>
+      <div class="performance-level" id="case-performance"></div>
+      <h3 style="color:#fff; margin-top:1.5rem; margin-bottom:0.75rem;">Safety Lesson</h3>
+      <p id="case-safety-lesson" style="color:var(--text-muted); line-height:1.7;"></p>
+      <button type="button" class="btn btn-primary" id="case-restart">Restart Investigation</button>
+    </div>
+  </main>
+
+  <footer>
+    CyberDome | Stay Alert. Stay Safe. Stay Secure.
+  </footer>
+
+  <script src="../js/practical.js"></script>
+</body>
+</html>
