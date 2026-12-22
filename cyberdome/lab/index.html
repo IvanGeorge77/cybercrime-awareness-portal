@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cybersecurity Operations Center | CyberDome Practical Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/office.css" />
+  <link rel="stylesheet" href="css/workspace.css" />
+</head>
+<body class="lab-full">
+  <a href="#holo-chips" class="lab-sr-only">Skip to mission selection</a>
+
+  <div class="lab-loading" id="lab-loading" role="status">
+    <div>Establishing secure uplink to the operations center…</div>
+    <div class="lab-loading-bar"><div class="lab-loading-fill"></div></div>
+    <div style="font-weight:400; color:#7fa3c4; font-size:0.9rem;">Preparing officers and holographic mission table</div>
+  </div>
+
+  <header class="lab-hud" aria-label="Operations center status">
+    <a class="lab-brand-mini" href="../index.html" aria-label="CyberDome portal home">
+      <span class="lab-brand-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span>
+      <span>CYBERDOME<small>Operations Center</small></span>
+    </a>
+    <span class="lab-hud-rank" id="hud-rank">Cyber Cadet</span>
+    <span class="lab-hud-xp" id="hud-xp">0 XP</span>
+    <span class="lab-hud-track" role="progressbar" aria-label="Progress to next rank" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <span class="lab-hud-fill" id="hud-xp-bar" style="display:block"></span>
+    </span>
+    <span class="lab-hud-next" id="hud-next">Next: Threat Hunter at 500 XP</span>
+    <button type="button" class="lab-hud-btn" id="hud-ach-btn" aria-expanded="false" aria-controls="ach-modal">🏅 <span id="hud-achievements">0 / 8</span></button>
+    <button type="button" class="lab-hud-btn" id="hud-mute-btn">🔊 Sound on</button>
+    <button type="button" class="lab-hud-btn" id="hud-rm-btn">Reduce motion: OFF</button>
+    <button type="button" class="lab-hud-btn" id="hud-quality-btn" data-low="false">Quality: Full</button>
+    <button type="button" class="lab-hud-btn" id="hud-2d-btn">Use 2D hub</button>
+    <button type="button" class="lab-hud-btn" id="hud-return-btn">⟲ Hologram table</button>
+    <a class="lab-hud-btn lab-exit-btn" id="hud-exit-btn" href="../practical/index.html">← Exit to Practical Lab</a>
+  </header>
+
+  <div class="lab-canvas-wrap" id="lab-canvas-wrap">
+    <p class="lab-canvas-hint" id="lab-canvas-hint">Drag to look around · Click an officer, workstation, or hologram panel — or use the dock below.</p>
+  </div>
+
+  <section class="lab-fallback hidden" id="lab-fallback" aria-label="2D operations hub">
+    <div class="lab-fallback-head">
+      <div>
+        <h2>Operations Hub</h2>
+        <p class="lab-fallback-lede" id="lab-3d-notice" role="status">2D mode — every department and mission works here without the 3D view.</p>
+      </div>
+      <div class="lab-fallback-summary" id="fallback-summary"></div>
+    </div>
+    <div class="lab-fallback-grid" id="fallback-grid"></div>
+  </section>
+
+  <section class="lab-dialogue hidden" id="dialogue-panel" aria-label="Officer dialogue">
+    <span class="lab-dialogue-avatar" id="dlg-avatar">CD</span>
+    <div style="flex:1 1 auto; min-width:0;">
+      <div class="lab-dlg-top">
+        <div><span class="lab-dialogue-name" id="dlg-officer">Officer</span><span class="lab-dialogue-dept" id="dlg-dept"></span></div>
+        <button type="button" class="lab-icon-close lab-icon-close-dark" id="dlg-close" aria-label="Close dialogue">✕</button>
+      </div>
+      <p class="lab-dialogue-text" id="dlg-text"></p>
+      <div class="lab-dlg-actions">
+        <button type="button" class="lab-btn-primary" id="dlg-continue">Continue</button>
+        <button type="button" class="lab-hud-btn" id="dlg-skip">Skip to missions →</button>
+        <span class="lab-dialogue-step" id="dlg-step"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="lab-dept-panel hidden" id="dept-panel" aria-live="polite"></section>
+
+  <div class="lab-ach-backdrop hidden" id="ach-backdrop"></div>
+  <section class="lab-ach-modal hidden" id="ach-modal" role="dialog" aria-modal="true" aria-labelledby="ach-modal-title">
+    <div class="lab-ach-head">
+      <h2 id="ach-modal-title">🏅 Ranks &amp; Achievements</h2>
+      <button type="button" class="lab-icon-close lab-icon-close-dark" id="ach-close-btn" aria-label="Close achievements">✕</button>
+    </div>
+    <div class="lab-ach-body">
+      <div class="lab-ranks-strip" id="ranks-strip"></div>
+      <ul class="lab-ach-list" id="achievement-list"></ul>
+      <p class="lab-ach-note">XP is awarded once per exercise; progress is saved only in this browser.</p>
+      <div class="lab-reset-zone">
+        <button type="button" class="lab-hud-btn lab-danger-btn" id="lab-reset-btn">Reset Operations Center progress</button>
+        <div class="lab-reset-confirm hidden" id="lab-reset-confirm">
+          <span>Clear all Operations Center XP, missions, and achievements?</span>
+          <button type="button" class="lab-hud-btn lab-danger-btn" id="lab-reset-yes">Yes, reset</button>
+          <button type="button" class="lab-hud-btn" id="lab-reset-no">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="lab-holo-dock">
+    <h2 class="lab-holo-title" id="holo-title">Holographic mission table</h2>
+    <div class="lab-chips" id="holo-chips" role="group" aria-labelledby="holo-title"></div>
+  </div>
+
+  <section id="ws-section" class="ws-section hidden" aria-labelledby="ws-title">
+    <div class="ws-head">
+      <div class="ws-head-top">
+        <span class="ws-dept-label" id="ws-dept">Department</span>
+        <button type="button" class="ws-close-x" id="ws-close-x" aria-label="Close mission workspace">✕</button>
+      </div>
+      <h2 id="ws-title">Exercise</h2>
+      <span class="ws-mode-pill" id="ws-mode">Training mode</span>
+      <span class="ws-timer" id="ws-timer" aria-live="polite"></span>
+    </div>
+    <div class="ws-body">
+      <div class="ws-briefing">
+        <div><h3>Learning objective</h3><p id="ws-objective"></p></div>
+        <div><h3>Mission briefing</h3><p id="ws-briefing"></p></div>
+      </div>
+      <div class="ws-instructions" id="ws-instructions"></div>
+      <div class="ws-grid">
+        <div>
+          <div id="ws-main"></div>
+          <div class="ws-actions">
+            <button type="button" class="ws-btn ws-btn-ghost" id="ws-hint-btn">💡 Hint</button>
+            <button type="button" class="ws-btn ws-btn-primary" id="ws-submit">Submit mission</button>
+            <button type="button" class="ws-btn ws-btn-primary hidden" id="ws-next-btn">Next mission →</button>
+            <button type="button" class="ws-btn ws-btn-secondary" id="ws-return-btn">← Return to officer</button>
+          </div>
+          <div class="ws-feedback hidden" id="ws-feedback" aria-live="polite"></div>
+        </div>
+        <aside class="ws-evidence-panel ws-panel" aria-label="Evidence panel">
+          <h3>Evidence collected</h3>
+          <ul id="ws-evidence-list"><li class="ws-muted">No evidence collected yet.</li></ul>
+          <div class="ws-hint-box hidden" id="ws-hint-box"></div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <div class="lab-toasts" id="lab-toasts" aria-live="polite"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.152.2/three.min.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/progress.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/workspace.js"></script>
+  <script src="js/exercises-1.js"></script>
+  <script src="js/exercises-2.js"></script>
+  <script src="js/exercises-3.js"></script>
+  <script src="js/cybershield.js"></script>
+  <script src="js/office3d.js"></script>
+  <script src="js/dialogue.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
