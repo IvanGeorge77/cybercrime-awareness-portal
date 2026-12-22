@@ -142,10 +142,16 @@
       root.innerHTML = evidenceIntro(ctx) +
         '<div class="ws-panel"><h3>Build the timeline (click in order)</h3>' +
         '<ol id="cs-tl" class="ws-timeline"><li class="ws-muted">No events placed yet.</li></ol>' +
+        '<div class="ws-row"><button type="button" class="ws-btn ws-ghost" id="cs-tl-reset">Reset order</button></div>' +
         '<div class="ws-btncol">' + events.map(function (e) {
           return '<button type="button" class="ws-btn ws-ghost ws-tlev" data-ev="' + e.key + '">' + UI.esc(e.text) + '</button>';
         }).join('') + '</div>' +
         UI.choiceGroup('cs4-ip', ['185.220.99.4 is a private LAN address', '185.220.99.4 is a public external address used by the attacker'], 1, { legend: 'Attacker IP type' }) + '</div>';
+      root.querySelector('#cs-tl-reset').addEventListener('click', function () {
+        picked = [];
+        root.querySelector('#cs-tl').innerHTML = '<li class="ws-muted">No events placed yet.</li>';
+        root.querySelectorAll('[data-ev]').forEach(function (b) { b.disabled = false; b.classList.remove('is-done'); });
+      });
       root.querySelectorAll('[data-ev]').forEach(function (b) {
         b.addEventListener('click', function () {
           var k = b.getAttribute('data-ev');

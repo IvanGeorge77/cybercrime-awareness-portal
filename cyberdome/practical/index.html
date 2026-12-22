@@ -49,7 +49,8 @@
     <div class="card" style="border-color:#38c8e8;">
       <div class="difficulty-badge" style="background:rgba(56,200,232,0.15); color:#7dd8f8; border:1px solid rgba(56,200,232,0.4); margin-bottom:0.75rem;">Immersive 3D Experience</div>
       <h2 style="color:#fff;">Cybersecurity Operations Center</h2>
-      <p style="color:var(--text-muted); margin-bottom:1rem;">Step into a full-screen 3D operations office with five animated cybersecurity officers. Work through 35 practical missions across Email Security, Mobile Security, Identity Security, Digital Forensics and Network Defense, earn XP and achievements, then take on the integrated <strong style="color:var(--text-main);">Operation CyberShield</strong> incident. The classic activities below remain available exactly as before.</p>
+      <p style="color:var(--text-muted); margin-bottom:0.75rem;">Step into a full-screen 3D operations office with five animated cybersecurity officers. Work through 35 practical missions across Email Security, Mobile Security, Identity Security, Digital Forensics and Network Defense, earn XP and achievements, then take on the integrated <strong style="color:var(--text-main);">Operation CyberShield</strong> incident. The classic activities below remain available exactly as before.</p>
+      <p id="ops-center-progress" style="color:#7dd8f8; font-size:0.92rem; font-weight:600; margin-bottom:1rem;"></p>
       <a href="../lab/index.html" class="btn btn-primary">Enter Operations Center</a>
     </div>
 
@@ -144,5 +145,22 @@
 
   <script src="../js/practical.js"></script>
   <script src="../js/main.js"></script>
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem('cd_practical_lab_progress');
+        var el = document.getElementById('ops-center-progress');
+        if (!raw || !el) return;
+        var st = JSON.parse(raw);
+        var done = Object.keys(st.completed || {}).filter(function (k) { return k !== 'cybershield'; }).length;
+        var xp = typeof st.xp === 'number' ? st.xp : 0;
+        var ranks = [[4000,'Cyber Guardian'],[2500,'Security Specialist'],[1200,'Cyber Investigator'],[500,'Threat Hunter'],[0,'Cyber Cadet']];
+        var rank = (ranks.find(function (r) { return xp >= r[0]; }) || ranks[4])[1];
+        if (xp > 0 || done > 0) {
+          el.textContent = 'Your progress: ' + rank + ' · ' + xp + ' XP · ' + done + ' / 35 missions' + (st.cybershield && st.cybershield.completed ? ' · Operation CyberShield complete ✓' : '');
+        }
+      } catch (e) {}
+    })();
+  </script>
 </body>
 </html>

@@ -361,7 +361,7 @@
         dept: dept, body: body, torsoPivot: torsoPivot, neck: neck, headPivot: headPivot,
         eyeL: eyeL, eyeR: eyeR, mouth: mouth,
         armL: armL, armR: armR, legL: legL, legR: legR,
-        state: 'typing', pose: 1, targetPose: 1, zOff: 0, targetZOff: 0,
+        state: 'typing', pose: 1, targetPose: 1, xOff: 0, targetXOff: 0, zOff: 0, targetZOff: 0,
         phase: Math.random() * 10, celebrateT: 0,
         nextBlink: 1.5 + Math.random() * 2.5, blinkT: 0,
         browL: 0, browR: 0, browY: 0, mouthX: 1.05, mouthY: 0.45,
@@ -373,12 +373,14 @@
 
     function poseOfficer(ud, t, dt) {
       ud.pose += (ud.targetPose - ud.pose) * Math.min(1, dt * 3.2);
+      ud.xOff += (ud.targetXOff - ud.xOff) * Math.min(1, dt * 3.2);
       ud.zOff += (ud.targetZOff - ud.zOff) * Math.min(1, dt * 3.2);
       var p = ud.pose;
       var pelvisY = 0.78 + (1 - p) * 0.34;
       var bob = 0;
       if (ud.state === 'typing') bob = Math.sin(t * 1.7 + ud.phase) * 0.008;
       if (ud.state === 'celebrate') bob = Math.abs(Math.sin(t * 7)) * 0.09;
+      ud.body.position.x = ud.xOff;
       ud.body.position.y = pelvisY + bob;
       ud.body.position.z = ud.zOff;
       ud.torsoPivot.rotation.x = 0.14 * p + (ud.state === 'typing' ? Math.sin(t * 1.3 + ud.phase) * 0.02 : 0);
@@ -550,6 +552,7 @@
 
     /* ---------- workstations + officers ---------- */
     var OFFICERS = {};
+    var CLICKABLES = HOLO.slice();
     var DESK_POS = {
       phishing: [-5.7, -3.1], mobile: [-2.9, -4.1], password: [0, -4.5], forensics: [2.9, -4.1], network: [5.7, -3.1]
     };
@@ -614,6 +617,12 @@
       officer.position.set(x, 0, z - 0.95);
       scene.add(officer);
       OFFICERS[dept.id] = officer;
+
+      [grp, officer].forEach(function (g) {
+        g.traverse(function (obj) {
+          if (obj.isMesh) { obj.userData.pickDeptId = dept.id; CLICKABLES.push(obj); }
+        });
+      });
     });
 
     /* ---------- camera controller ---------- */
@@ -631,41 +640,76 @@
     var camAnim = null;
     var currentView = 'overview';
     var currentTarget = VIEWS.overview.tgt.clone();
+    var baseCamPos = VIEWS.overview.pos.clone();
+    var lookYaw = 0, lookPitch = 0, targetYaw = 0, targetPitch = 0;
     camera.lookAt(currentTarget);
     function flyTo(viewName) {
       currentView = viewName;
       var v = VIEWS[viewName] || VIEWS.overview;
+      targetYaw = 0; targetPitch = 0;
       camAnim = {
-        t: 0, dur: reduced ? 0.05 : 1.5,
-        fromPos: camera.position.clone(), toPos: v.pos.clone(),
+        t: 0, dur: reduced ? 0.05 : 1.35,
+        fromPos: baseCamPos.clone(), toPos: v.pos.clone(),
         fromTgt: currentTarget.clone(), toTgt: v.tgt.clone()
       };
     }
     function easeInOut(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
 
-    /* ---------- interaction (hologram raycast) ---------- */
+    /* ---------- interaction (holograms, officers & drag-to-look) ---------- */
     var raycaster = new T.Raycaster();
     var pointer = new T.Vector2();
-    var hovered = null;
-    function pickPanel(ev) {
+    var hoveredHolo = null;
+    var drag = { down: false, moved: false, lastX: 0, lastY: 0, startX: 0, startY: 0 };
+
+    function pickTarget(ev) {
       var rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      var hits = raycaster.intersectObjects(HOLO, false);
-      return hits.length ? hits[0].object : null;
+      var hits = raycaster.intersectObjects(CLICKABLES, false);
+      if (!hits.length) return null;
+      var obj = hits[0].object;
+      if (obj.userData && obj.userData.holo) return { id: obj.userData.holo.id, holo: obj };
+      if (obj.userData && obj.userData.pickDeptId) return { id: obj.userData.pickDeptId, holo: null };
+      return null;
     }
-    renderer.domElement.addEventListener('pointermove', function (ev) {
-      var hit = pickPanel(ev);
-      if (hovered && hovered !== hit) hovered.scale.set(1, 1, 1);
-      hovered = hit;
-      if (hit) hit.scale.set(1.07, 1.07, 1);
-      renderer.domElement.style.cursor = hit ? 'pointer' : 'grab';
-    });
-    renderer.domElement.addEventListener('pointerdown', function (ev) {
-      var hit = pickPanel(ev);
-      if (hit && typeof onSelect === 'function') onSelect(hit.userData.holo.id);
-    });
+
+    function onPointerDown(ev) {
+      drag.down = true;
+      drag.moved = false;
+      drag.startX = drag.lastX = ev.clientX;
+      drag.startY = drag.lastY = ev.clientY;
+      renderer.domElement.style.cursor = 'grabbing';
+    }
+    function onPointerMove(ev) {
+      if (drag.down) {
+        var dx = ev.clientX - drag.lastX;
+        var dy = ev.clientY - drag.lastY;
+        drag.lastX = ev.clientX;
+        drag.lastY = ev.clientY;
+        if (Math.hypot(ev.clientX - drag.startX, ev.clientY - drag.startY) > 6) drag.moved = true;
+        targetYaw = Math.max(-0.55, Math.min(0.55, targetYaw - dx * 0.0032));
+        targetPitch = Math.max(-0.22, Math.min(0.28, targetPitch + dy * 0.0024));
+        return;
+      }
+      var picked = pickTarget(ev);
+      var hitHolo = picked ? picked.holo : null;
+      if (hoveredHolo && hoveredHolo !== hitHolo) hoveredHolo.scale.set(1, 1, 1);
+      hoveredHolo = hitHolo;
+      if (hitHolo) hitHolo.scale.set(1.07, 1.07, 1);
+      renderer.domElement.style.cursor = picked ? 'pointer' : 'grab';
+    }
+    function onPointerUp(ev) {
+      if (!drag.down) return;
+      var wasMoved = drag.moved;
+      drag.down = false;
+      var picked = pickTarget(ev);
+      renderer.domElement.style.cursor = picked ? 'pointer' : 'grab';
+      if (!wasMoved && picked && typeof onSelect === 'function') onSelect(picked.id);
+    }
+    renderer.domElement.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
 
     function officerState(id, state) {
       var o = OFFICERS[id];
@@ -673,14 +717,14 @@
       var ud = o.userData.officer;
       ud.state = state;
       if (state === 'talking' || state === 'greet' || state === 'point') {
-        ud.targetPose = 0; ud.targetZOff = -0.55;
+        ud.targetPose = 0; ud.targetXOff = 0.46; ud.targetZOff = -0.08;
       } else if (state === 'typing' || state === 'returning') {
-        ud.targetPose = 1; ud.targetZOff = 0;
+        ud.targetPose = 1; ud.targetXOff = 0; ud.targetZOff = 0;
         if (state === 'returning') ud.state = 'typing';
       } else if (state === 'celebrate') {
-        ud.targetPose = 0; ud.targetZOff = -0.55; ud.celebrateT = 1.8;
+        ud.targetPose = 0; ud.targetXOff = 0.46; ud.targetZOff = -0.08; ud.celebrateT = 1.8;
       } else {
-        ud.targetPose = 1; ud.targetZOff = 0;
+        ud.targetPose = 1; ud.targetXOff = 0; ud.targetZOff = 0;
       }
     }
 
@@ -689,6 +733,7 @@
         var def = panel.userData.holo.def;
         var info = summary[def.id] || {};
         var locked = !!info.locked;
+        var oldMap = panel.material.map;
         var tex = hologramTexture(
           { title: def.title, letter: def.letter, color: def.color, officer: def.officer, role: def.role, frac: info.frac },
           locked ? 'LOCKED' : (info.text || ''),
@@ -696,6 +741,7 @@
         );
         panel.material.map = tex;
         panel.material.needsUpdate = true;
+        if (oldMap && oldMap.dispose) oldMap.dispose();
       });
     }
 
@@ -719,6 +765,7 @@
 
     var clock = new T.Clock();
     var raf = null;
+    var camOffsetVec = new T.Vector3();
     function animate() {
       raf = requestAnimationFrame(animate);
       if (!visible || !onScreen) return;
@@ -728,10 +775,26 @@
         camAnim.t += dt;
         var k = Math.min(1, camAnim.t / camAnim.dur);
         var e = easeInOut(k);
-        camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, e);
+        baseCamPos.lerpVectors(camAnim.fromPos, camAnim.toPos, e);
         currentTarget.lerpVectors(camAnim.fromTgt, camAnim.toTgt, e);
         if (k >= 1) camAnim = null;
       }
+      var lookK = Math.min(1, dt * 7);
+      lookYaw += (targetYaw - lookYaw) * lookK;
+      lookPitch += (targetPitch - lookPitch) * lookK;
+      camOffsetVec.copy(baseCamPos).sub(currentTarget);
+      if (Math.abs(lookYaw) > 0.0005 || Math.abs(lookPitch) > 0.0005) {
+        var r = camOffsetVec.length();
+        var theta = Math.atan2(camOffsetVec.x, camOffsetVec.z) + lookYaw;
+        var phi = Math.acos(Math.max(-0.99, Math.min(0.99, camOffsetVec.y / r))) + lookPitch;
+        phi = Math.max(0.25, Math.min(Math.PI * 0.48, phi));
+        camOffsetVec.set(
+          r * Math.sin(phi) * Math.sin(theta),
+          r * Math.cos(phi),
+          r * Math.sin(phi) * Math.cos(theta)
+        );
+      }
+      camera.position.copy(currentTarget).add(camOffsetVec);
       camera.lookAt(currentTarget);
       if (!reduced) particles.rotation.y = t * 0.012;
       spinRing.rotation.z = t * 0.5;
@@ -760,19 +823,26 @@
       officerState: officerState,
       celebrate: function (id) { officerState(id, 'celebrate'); },
       refreshHolograms: refreshHolograms,
+      setReducedMotion: function (val) {
+        reduced = !!val;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, reduced ? 1 : 1.75));
+        resize();
+      },
       setQuality: function (low) {
-        renderer.setPixelRatio(low ? 1 : Math.min(window.devicePixelRatio || 1, 1.75));
+        renderer.setPixelRatio(low ? 1 : Math.min(window.devicePixelRatio || 1, reduced ? 1 : 1.75));
         particles.visible = !low;
         resize();
       },
       dispose: function () {
         if (raf) cancelAnimationFrame(raf);
         window.removeEventListener('resize', resize);
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', onPointerUp);
         if (ro) ro.disconnect();
         renderer.dispose();
         if (renderer.domElement.parentNode === container) container.removeChild(renderer.domElement);
       },
-      isReducedMotion: reduced
+      isReducedMotion: function () { return reduced; }
     };
   }
 

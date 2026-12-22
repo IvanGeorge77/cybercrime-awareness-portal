@@ -80,10 +80,22 @@
   function allDepartmentsComplete() {
     return window.LabData.DEPARTMENTS.every(function (d) { return window.LabData.deptComplete(state, d.id); });
   }
+  function resetCyberShield() {
+    state.cybershield = { stage: 0, evidence: [], decisions: {}, timeline: [], completed: false, severity: null };
+    save();
+  }
+  function resetAll() {
+    var keepSettings = state.settings;
+    state = defaultState();
+    state.settings = keepSettings;
+    save();
+    return state;
+  }
   window.LabProgress = {
     KEY: KEY, get: get, save: save,
     reload: function () { state = load(); return state; },
     rankFor: rankFor, awardOnce: awardOnce, checkAchievements: checkAchievements,
-    setSetting: setSetting, allDepartmentsComplete: allDepartmentsComplete
+    setSetting: setSetting, allDepartmentsComplete: allDepartmentsComplete,
+    resetCyberShield: resetCyberShield, resetAll: resetAll
   };
 })();

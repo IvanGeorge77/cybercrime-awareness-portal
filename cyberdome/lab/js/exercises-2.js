@@ -56,13 +56,56 @@
     if (bits > 0) out += alphabet.charAt((value << (5 - bits)) & 31);
     return out;
   }
+  function hmacSha1Fallback(keyBytes, msgBytes) {
+    function sha1(data) {
+      var words = [], i;
+      for (i = 0; i < data.length; i++) words[i >> 2] |= data[i] << (24 - (i % 4) * 8);
+      words[data.length >> 2] |= 0x80 << (24 - (data.length % 4) * 8);
+      words[(((data.length + 8) >> 6) << 4) + 15] = data.length * 8;
+      var h0 = 0x67452301, h1 = 0xefcdab89, h2 = 0x98badcfe, h3 = 0x10325476, h4 = 0xc3d2e1f0;
+      function rot(n, s) { return (n << s) | (n >>> (32 - s)); }
+      for (i = 0; i < words.length; i += 16) {
+        var w = new Array(80), t;
+        for (t = 0; t < 16; t++) w[t] = words[i + t] | 0;
+        for (t = 16; t < 80; t++) w[t] = rot(w[t - 3] ^ w[t - 8] ^ w[t - 14] ^ w[t - 16], 1);
+        var a = h0, b = h1, c = h2, d = h3, e = h4;
+        for (t = 0; t < 80; t++) {
+          var f = t < 20 ? ((b & c) | ((~b) & d)) : (t < 40 ? (b ^ c ^ d) : (t < 60 ? ((b & c) | (b & d) | (c & d)) : (b ^ c ^ d)));
+          var k = t < 20 ? 0x5a827999 : (t < 40 ? 0x6ed9eba1 : (t < 60 ? 0x8f1bbcdc : 0xca62c1d6));
+          var tmp = (rot(a, 5) + f + e + k + w[t]) | 0;
+          e = d; d = c; c = rot(b, 30); b = a; a = tmp;
+        }
+        h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0; h4 = (h4 + e) | 0;
+      }
+      var out = new Uint8Array(20);
+      [h0, h1, h2, h3, h4].forEach(function (v, idx) {
+        out[idx * 4] = (v >>> 24) & 0xff; out[idx * 4 + 1] = (v >>> 16) & 0xff;
+        out[idx * 4 + 2] = (v >>> 8) & 0xff; out[idx * 4 + 3] = v & 0xff;
+      });
+      return out;
+    }
+    var key = keyBytes.length > 64 ? sha1(keyBytes) : keyBytes;
+    var ipad = new Uint8Array(64 + msgBytes.length), opad = new Uint8Array(64 + 20);
+    for (var i = 0; i < 64; i++) {
+      var kb = i < key.length ? key[i] : 0;
+      ipad[i] = kb ^ 0x36; opad[i] = kb ^ 0x5c;
+    }
+    ipad.set(msgBytes, 64);
+    opad.set(sha1(ipad), 64);
+    return sha1(opad);
+  }
   async function totpCode(secretBytes, timeMs) {
     var counter = Math.floor((timeMs || Date.now()) / 30000);
     var msg = new Uint8Array(8);
     var c = counter;
     for (var i = 7; i >= 0; i--) { msg[i] = c & 0xff; c = Math.floor(c / 256); }
-    var key = await crypto.subtle.importKey('raw', secretBytes, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
-    var sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, msg));
+    var sig;
+    if (window.crypto && crypto.subtle) {
+      var key = await crypto.subtle.importKey('raw', secretBytes, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+      sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, msg));
+    } else {
+      sig = hmacSha1Fallback(secretBytes, msg);
+    }
     var offset = sig[sig.length - 1] & 0x0f;
     var code = ((sig[offset] & 0x7f) << 24) | ((sig[offset + 1] & 0xff) << 16) | ((sig[offset + 2] & 0xff) << 8) | (sig[offset + 3] & 0xff);
     return String(code % 1000000).padStart(6, '0');
@@ -205,8 +248,11 @@
       else { $('#m2-totp-state').textContent = 'Code rejected — it may have rolled over; copy the current one'; }
     });
     $('#m2-key-touch').addEventListener('click', function () {
-      var st = $('#m2-key-state'); st.textContent = 'Waiting for touch…';
-      setTimeout(function () { done.key = true; st.textContent = 'Security key recognised ✓'; st.classList.add('is-good'); }, 700);
+      var btn = $('#m2-key-touch'), st = $('#m2-key-state');
+      if (done.key) return;
+      btn.disabled = true;
+      st.textContent = 'Waiting for touch…';
+      setTimeout(function () { done.key = true; btn.disabled = false; st.textContent = 'Security key recognised ✓'; st.classList.add('is-good'); }, 700);
     });
     $('#m2-backup-gen').addEventListener('click', function () {
       var list = $('#m2-backup-list'); list.hidden = false; list.innerHTML = '';
@@ -217,12 +263,15 @@
     });
     $('#m2-login').addEventListener('click', function () {
       done.backup = $('#m2-backup-saved').checked;
-      var methods = [done.sms, done.totp, done.key].filter(Boolean).length;
-      if (methods === 0) { $('#m2-login-result').textContent = 'Configure at least one method first.'; return; }
+      var missing = [];
+      if (!done.sms) missing.push('SMS OTP');
+      if (!done.totp) missing.push('Authenticator');
+      if (!done.key) missing.push('Security key');
+      if (missing.length) { $('#m2-login-result').textContent = 'Configure remaining method(s) first: ' + missing.join(', ') + '.'; return; }
       if (!done.backup) { $('#m2-login-result').textContent = 'Generate backup codes and tick the saved acknowledgement first.'; return; }
       done.login = true;
-      $('#m2-login-result').textContent = 'Login approved with your second factor ✓';
-      ctx.addEvidence({ title: '2FA test login passed', detail: methods + ' method(s) configured' });
+      $('#m2-login-result').textContent = 'Login approved with all 2FA methods configured ✓';
+      ctx.addEvidence({ title: '2FA test login passed', detail: 'All 3 methods configured' });
     });
     root.addEventListener('ws-cleanup', function () { if (totpTimer) clearInterval(totpTimer); });
     ctx.setValidator(function () {
@@ -365,10 +414,20 @@
       '<div class="ws-row"><button type="button" class="ws-btn ws-ghost" id="rec-send">Send code to recovery email</button></div>' +
       '<p class="ws-sms-bubble" id="rec-mail" hidden>Mock email: your recovery code is <strong class="otp-code-text">' + code + '</strong></p>' +
       '<div class="ws-row"><input class="ws-input ws-mono" id="rec-input" inputmode="numeric" placeholder="Recovery code" aria-label="Recovery code" /><button type="button" class="ws-btn ws-ghost" id="rec-verify">Verify recovery email</button></div>' +
-      '<label class="ws-label" style="margin-top:1rem;">New fictional passwords <input class="ws-input ws-mono" id="rec-pass" type="password" data-expected="Xk9#mQ2$vL8!pR4zw" placeholder="New sample password" /></label>' +
+      '<label class="ws-label" style="margin-top:1rem;">New fictional password <div class="ws-row"><input class="ws-input ws-mono" id="rec-pass" type="password" data-expected="Xk9#mQ2$vL8!pR4zw" placeholder="New sample password" /><button type="button" class="ws-btn ws-ghost" id="rec-toggle">Show</button></div></label>' +
+      '<p class="ws-muted">Strength: <strong id="rec-strength">—</strong></p>' +
       '<p id="rec-status" aria-live="polite"></p>' +
       '<p class="ws-muted">Keep backup codes and a security key as fallbacks — recovery paths are account-takeover targets, so they must be strong too.</p></div>';
     function $(id) { return root.querySelector('#' + String(id).replace(/^#/, '')); }
+    $('#rec-toggle').addEventListener('click', function () {
+      var inp = $('#rec-pass');
+      var show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      this.textContent = show ? 'Hide' : 'Show';
+    });
+    $('#rec-pass').addEventListener('input', function () {
+      $('#rec-strength').textContent = strength(this.value || '').level;
+    });
     $('#rec-send').addEventListener('click', function () { $('#rec-mail').hidden = false; });
     $('#rec-verify').addEventListener('click', function () {
       if ($('#rec-input').value.replace(/\s/g, '') === code) { emailDone = true; $('#rec-status').textContent = 'Recovery email verified ✓'; }
@@ -411,13 +470,26 @@
         });
       });
       list.querySelectorAll('[data-del]').forEach(function (b) {
-        b.addEventListener('click', function () { entries.splice(parseInt(b.getAttribute('data-del'), 10), 1); paint(); });
+        b.addEventListener('click', function () {
+          var delIdx = parseInt(b.getAttribute('data-del'), 10);
+          entries.splice(delIdx, 1);
+          if (editing === delIdx) {
+            editing = -1;
+            $('#pm-add').textContent = 'Add entry';
+            $('#pm-site').value = ''; $('#pm-user').value = ''; $('#pm-pass').value = '';
+          } else if (editing > delIdx) {
+            editing--;
+          }
+          paint();
+        });
       });
     }
     $('#pm-gen').addEventListener('click', function () { $('#pm-pass').value = genPassword(16); });
     $('#pm-add').addEventListener('click', function () {
       var site = $('#pm-site').value.trim(), user = $('#pm-user').value.trim(), passw = $('#pm-pass').value.trim();
       if (!site || !user || !passw) { $('#pm-status').textContent = 'Fill site, username and password (generate one).'; return; }
+      if (!strength(passw).ok) { $('#pm-status').textContent = 'Use a stronger password (12+ chars mixing classes, or click Generate).'; return; }
+      $('#pm-status').textContent = '';
       if (editing >= 0) {
         entries[editing] = { site: site, user: user, pass: passw };
         ctx.addEvidence({ title: 'Vault entry edited', detail: site });
@@ -432,9 +504,10 @@
     paint();
     ctx.setValidator(function () {
       var uniq = new Set(entries.map(function (e) { return e.pass; })).size === entries.length;
+      var allStrong = entries.every(function (e) { return strength(e.pass).ok; });
       var edited = ctx.getEvidence().some(function (e) { return e.title === 'Vault entry edited'; });
-      if (entries.length >= 2 && uniq && edited) return pass('<p>Vault organised: unique generated passwords, one rotation edit completed. That uniqueness is what stops one breach becoming every breach.</p>');
-      return fail('<p>Vault so far: ' + entries.length + ' entr' + (entries.length === 1 ? 'y' : 'ies') + (uniq ? ', passwords unique' : ', duplicate passwords present') + ', edited: ' + (edited ? 'yes' : 'no') + '. Add two generated entries and edit one.</p>');
+      if (entries.length >= 2 && uniq && allStrong && edited) return pass('<p>Vault organised: unique generated passwords, one rotation edit completed. That uniqueness is what stops one breach becoming every breach.</p>');
+      return fail('<p>Vault so far: ' + entries.length + ' entr' + (entries.length === 1 ? 'y' : 'ies') + (uniq ? ', passwords unique' : ', duplicate passwords present') + (allStrong ? '' : ', weak password present') + ', edited: ' + (edited ? 'yes' : 'no') + '. Add two strong unique entries and edit one.</p>');
     });
   } };
 

@@ -1,7 +1,7 @@
 /* CyberDome Operations Center – reusable officer dialogue component.
    One implementation for all five officers (and system notices), layered
    over the 3D scene. Continue advances lines and syncs officer animation
-   via onLine; completion hands over to mission selection. */
+   via onLine; completion or skip hands over to mission selection. */
 (function () {
   'use strict';
   var current = null;
@@ -11,7 +11,8 @@
       lines: opts.lines || [],
       index: 0,
       onLine: opts.onLine || null,
-      onDone: opts.onDone || null
+      onDone: opts.onDone || null,
+      onCancel: opts.onCancel || null
     };
     var panel = document.getElementById('dialogue-panel');
     if (!panel) return;
@@ -22,6 +23,8 @@
       avatar.textContent = (opts.letter || 'CD');
       avatar.style.background = opts.color || '#2878b5';
     }
+    var skipBtn = document.getElementById('dlg-skip');
+    if (skipBtn) skipBtn.classList.toggle('hidden', !opts.onDone);
     panel.classList.remove('hidden');
     paint();
     var btn = document.getElementById('dlg-continue');
@@ -46,10 +49,22 @@
       current.index++;
       paint();
     } else {
-      var done = current.onDone;
-      hide();
-      if (done) done();
+      skip();
     }
+  }
+
+  function skip() {
+    if (!current) return;
+    var done = current.onDone;
+    hide();
+    if (done) done();
+  }
+
+  function cancel() {
+    if (!current) return;
+    var onCancel = current.onCancel;
+    hide();
+    if (onCancel) onCancel();
   }
 
   function hide() {
@@ -60,8 +75,12 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     var btn = document.getElementById('dlg-continue');
+    var skipBtn = document.getElementById('dlg-skip');
+    var closeBtn = document.getElementById('dlg-close');
     if (btn) btn.addEventListener('click', advance);
+    if (skipBtn) skipBtn.addEventListener('click', skip);
+    if (closeBtn) closeBtn.addEventListener('click', cancel);
   });
 
-  window.LabDialogue = { show: show, advance: advance, hide: hide };
+  window.LabDialogue = { show: show, advance: advance, skip: skip, hide: hide };
 })();

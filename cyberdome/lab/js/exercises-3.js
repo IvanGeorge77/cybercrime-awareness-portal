@@ -118,8 +118,31 @@
       UI.choiceGroup('fh-q', ['Same SHA-256 hash ⇒ files are identical (for practical purposes)', 'Different hashes can still mean identical files', 'Hashes can be reversed to recover the file'], 0, { legend: 'Hash fact check' }) + '</div>';
     function $(id) { return root.querySelector('#' + String(id).replace(/^#/, '')); }
     async function sha(text) {
-      var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-      return Array.prototype.map.call(new Uint8Array(buf), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+      if (window.crypto && crypto.subtle) {
+        var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+        return Array.prototype.map.call(new Uint8Array(buf), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+      }
+      /* Minimal synchronous SHA-256 fallback for non-secure contexts */
+      var K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+      var bytes = new TextEncoder().encode(text), l = bytes.length, words = [], i;
+      for (i = 0; i < l; i++) words[i >> 2] |= bytes[i] << (24 - (i % 4) * 8);
+      words[l >> 2] |= 0x80 << (24 - (l % 4) * 8);
+      words[(((l + 8) >> 6) << 4) + 15] = l * 8;
+      var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+      function r(n, s) { return (n >>> s) | (n << (32 - s)); }
+      for (i = 0; i < words.length; i += 16) {
+        var W = new Array(64), t;
+        for (t = 0; t < 16; t++) W[t] = words[i + t] | 0;
+        for (t = 16; t < 64; t++) W[t] = ((r(W[t-2],17)^r(W[t-2],19)^(W[t-2]>>>10)) + W[t-7] + (r(W[t-15],7)^r(W[t-15],18)^(W[t-15]>>>3)) + W[t-16]) | 0;
+        var a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+        for (t = 0; t < 64; t++) {
+          var t1 = (h + (r(e,6)^r(e,11)^r(e,25)) + ((e&f)^((~e)&g)) + K[t] + W[t]) | 0;
+          var t2 = ((r(a,2)^r(a,13)^r(a,22)) + ((a&b)^(a&c)^(b&c))) | 0;
+          h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;
+        }
+        H = [(H[0]+a)|0,(H[1]+b)|0,(H[2]+c)|0,(H[3]+d)|0,(H[4]+e)|0,(H[5]+f)|0,(H[6]+g)|0,(H[7]+h)|0];
+      }
+      return H.map(function (v) { return (v >>> 0).toString(16).padStart(8, '0'); }).join('');
     }
     var doneA = false, doneB = false, matchSeen = false, mismatchSeen = false;
     async function refreshVerdict() {
@@ -182,17 +205,21 @@
     setInstr(ctx, 'Search and filter the login log, then identify the intrusion pattern below. Use the search box — analysts live in filters.');
     ctx.setHint('Filter “fail” then look at 02:00–03:00 from one foreign IP, ending in a success. That arc is the story.');
     var rows = [
-      ['09:12', '203.0.113.10', 'a.morgan', 'success', 'Campus Wi-Fi'], ['09:40', '203.0.113.10', 'a.morgan', 'success', 'Campus Wi-Fi'],
+      ['08:45', '203.0.113.10', 'a.morgan', 'success', 'Campus Wi-Fi'], ['09:12', '203.0.113.10', 'a.morgan', 'success', 'Campus Wi-Fi'],
+      ['09:40', '203.0.113.10', 'a.morgan', 'success', 'Campus Wi-Fi'], ['10:05', '203.0.113.10', 'j.patel', 'success', 'Campus Wi-Fi'],
+      ['10:07', '203.0.113.10', 'j.patel', 'fail', 'Campus Wi-Fi'], ['10:08', '203.0.113.10', 'j.patel', 'success', 'Campus Wi-Fi'],
+      ['11:20', '203.0.113.18', 's.kim', 'success', 'Lab PC-04'], ['13:44', '203.0.113.22', 'a.morgan', 'success', 'Library PC'],
+      ['14:15', '203.0.113.14', 'm.chen', 'success', 'Campus Wi-Fi'], ['16:50', '203.0.113.10', 'a.morgan', 'success', 'Campus Wi-Fi'],
+      ['18:20', '203.0.113.10', 'a.morgan', 'success', 'Campus Wi-Fi'], ['21:05', '203.0.113.30', 'r.singh', 'success', 'Home VPN'],
       ['02:11', '185.220.99.4', 'a.morgan', 'fail', 'Unknown device'], ['02:13', '185.220.99.4', 'a.morgan', 'fail', 'Unknown device'],
       ['02:16', '185.220.99.4', 'a.morgan', 'fail', 'Unknown device'], ['02:19', '185.220.99.4', 'a.morgan', 'fail', 'Unknown device'],
       ['02:23', '185.220.99.4', 'a.morgan', 'success', 'Unknown device'], ['02:31', '185.220.99.4', 'a.morgan', 'password-change', 'Unknown device'],
-      ['10:05', '203.0.113.10', 'j.patel', 'success', 'Campus Wi-Fi'], ['10:07', '203.0.113.10', 'j.patel', 'fail', 'Campus Wi-Fi'],
-      ['13:44', '203.0.113.22', 'a.morgan', 'success', 'Library PC'], ['18:20', '203.0.113.10', 'a.morgan', 'success', 'Campus Wi-Fi']
+      ['07:55', '203.0.113.10', 'a.morgan', 'fail', 'Campus Wi-Fi'], ['08:02', '203.0.113.18', 's.kim', 'success', 'Lab PC-04']
     ];
     root.innerHTML =
       '<div class="ws-panel"><h3>Authentication log (fictional)</h3>' +
       '<div class="ws-row"><input class="ws-input" id="lg-q" type="search" placeholder="Search IP, user, device…" aria-label="Search logs" />' +
-      '<select class="ws-input" id="lg-filter" aria-label="Filter by result"><option value="">All results</option><option value="fail">Failures only</option><option value="success">Success only</option></select></div>' +
+      '<select class="ws-input" id="lg-filter" aria-label="Filter by result"><option value="">All results</option><option value="fail">Failures only</option><option value="success">Success only</option><option value="password-change">Password changes</option></select></div>' +
       '<table class="ws-table" id="lg-table"><thead><tr><th>Time</th><th>IP</th><th>User</th><th>Result</th><th>Device</th></tr></thead><tbody>' +
       rows.map(function (r, i) { return '<tr data-row="' + i + '"><td>' + r[0] + '</td><td class="ws-mono">' + r[1] + '</td><td>' + r[2] + '</td><td>' + r[3] + '</td><td>' + r[4] + '</td></tr>'; }).join('') +
       '</tbody></table><p class="ws-muted" id="lg-count"></p>' +
@@ -291,14 +318,27 @@
     setInstr(ctx, 'Add rules (lower priority number = checked first in this simulator), then run the traffic tester. Block the attacker flows, allow the legitimate ones.');
     ctx.setHint('Deny 185.220.99.4 entirely at top priority, deny inbound RDP from the internet, allow HTTPS/DNS out. Order matters: specific denies before broad allows.');
     var rules = [];
+    var nextRuleId = 1;
+    var traffic = [
+      { name: 'Student → university portal (HTTPS)', src: '203.0.113.10', port: '443', proto: 'TCP', expect: 'allow' },
+      { name: 'Student → DNS resolver', src: '203.0.113.10', port: '53', proto: 'UDP', expect: 'allow' },
+      { name: 'Attacker exfiltration upload', src: '185.220.99.4', port: '8443', proto: 'TCP', expect: 'deny' },
+      { name: 'Internet → RDP on office PC', src: '198.51.100.77', port: '3389', proto: 'TCP', expect: 'deny' }
+    ];
     root.innerHTML =
+      '<div class="ws-panel"><h3>Target network policy</h3>' +
+      '<table class="ws-table"><thead><tr><th>Flow</th><th>Source IP</th><th>Dest port</th><th>Proto</th><th>Required</th></tr></thead><tbody>' +
+      traffic.map(function (p) {
+        return '<tr><td>' + UI.esc(p.name) + '</td><td class="ws-mono">' + p.src + '</td><td class="ws-mono">' + p.port + '</td><td>' + p.proto + '</td><td><strong>' + p.expect.toUpperCase() + '</strong></td></tr>';
+      }).join('') +
+      '</tbody></table></div>' +
       '<div class="ws-panel"><h3>Rule builder</h3>' +
       '<div class="ws-row ws-wrap">' +
       '<label>Source IP <input class="ws-input ws-mono" id="fw-src" placeholder="203.0.113.10 or ANY" /></label>' +
-      '<label>Dest port <input class="ws-input" id="fw-port" placeholder="443 / 3389 / ANY" /></label>' +
+      '<label>Dest port <input class="ws-input" id="fw-port" placeholder="443 / 53 / 3389 / ANY" /></label>' +
       '<label>Protocol <select class="ws-input" id="fw-proto"><option>TCP</option><option>UDP</option><option>ANY</option></select></label>' +
       '<label>Action <select class="ws-input" id="fw-act"><option value="allow">ALLOW</option><option value="deny">DENY</option></select></label>' +
-      '<label>Priority <input class="ws-input" id="fw-pri" type="number" value="10" /></label>' +
+      '<label>Priority <input class="ws-input" id="fw-pri" type="number" value="10" min="1" max="999" /></label>' +
       '<button type="button" class="ws-btn ws-primary" id="fw-add">Add rule</button></div>' +
       '<ul class="ws-rules" id="fw-list"><li class="ws-muted">No rules yet — implicit deny-all at the end.</li></ul>' +
       '<div class="ws-row"><button type="button" class="ws-btn ws-secondary" id="fw-test">Run traffic tester</button></div>' +
@@ -308,25 +348,23 @@
       var list = $('#fw-list');
       var sorted = rules.slice().sort(function (a, b) { return a.pri - b.pri; });
       list.innerHTML = sorted.length ? sorted.map(function (r) {
-        return '<li><span class="ws-mono">#' + r.pri + ' ' + r.act.toUpperCase() + ' src=' + UI.esc(r.src) + ' dport=' + UI.esc(r.port) + ' proto=' + UI.esc(r.proto) + '</span> <button type="button" class="ws-btn ws-ghost" data-rm="' + rules.indexOf(r) + '">Remove</button></li>';
+        return '<li><span class="ws-mono">#' + r.pri + ' ' + r.act.toUpperCase() + ' src=' + UI.esc(r.src) + ' dport=' + UI.esc(r.port) + ' proto=' + UI.esc(r.proto) + '</span> <button type="button" class="ws-btn ws-ghost" data-rm="' + r.id + '">Remove</button></li>';
       }).join('') : '<li class="ws-muted">No rules yet — implicit deny-all at the end.</li>';
       list.querySelectorAll('[data-rm]').forEach(function (b) {
-        b.addEventListener('click', function () { rules.splice(parseInt(b.getAttribute('data-rm'), 10), 1); paint(); });
+        b.addEventListener('click', function () {
+          var id = parseInt(b.getAttribute('data-rm'), 10);
+          rules = rules.filter(function (r) { return r.id !== id; });
+          paint();
+        });
       });
     }
     $('#fw-add').addEventListener('click', function () {
       var src = $('#fw-src').value.trim() || 'ANY';
       var port = $('#fw-port').value.trim() || 'ANY';
-      rules.push({ src: src, port: port, proto: $('#fw-proto').value, act: $('#fw-act').value, pri: parseInt($('#fw-pri').value, 10) || 10 });
+      rules.push({ id: nextRuleId++, src: src, port: port, proto: $('#fw-proto').value, act: $('#fw-act').value, pri: parseInt($('#fw-pri').value, 10) || 10 });
       ctx.addEvidence({ title: 'Firewall rule added', detail: $('#fw-act').value.toUpperCase() + ' src=' + src + ' dport=' + port });
       paint();
     });
-    var traffic = [
-      { name: 'Student → university portal (HTTPS)', src: '203.0.113.10', port: '443', proto: 'TCP', expect: 'allow' },
-      { name: 'Student → DNS resolver', src: '203.0.113.10', port: '53', proto: 'UDP', expect: 'allow' },
-      { name: 'Attacker exfiltration upload', src: '185.220.99.4', port: '8443', proto: 'TCP', expect: 'deny' },
-      { name: 'Internet → RDP on office PC', src: '198.51.100.77', port: '3389', proto: 'TCP', expect: 'deny' }
-    ];
     function verdict(pkt) {
       var sorted = rules.slice().sort(function (a, b) { return a.pri - b.pri; });
       for (var i = 0; i < sorted.length; i++) {
@@ -372,16 +410,22 @@
       ['RDP remote desktop', '3389']
     ];
     var portChoices = ['20/21', '22', '25', '53', '80', '443', '3306', '3389'];
-    var correctIdx = [0, 1, 2, 3, 4, 5, 6, 7];
     var risky = { '3389': true, '3306': true, '20/21': true };
-    root.innerHTML = services.map(function (s, i) {
-      return '<div class="ws-panel"><h3>' + UI.esc(s[0]) + '</h3>' +
-        UI.choiceGroup('port' + i, portChoices, correctIdx[i], { legend: 'Port' }) +
-        '<label class="ws-option"><input type="checkbox" name="risk' + i + '" value="1" ' + (risky[s[1]] ? 'data-risky="true"' : '') + ' /> <span>Risky to expose to the internet</span></label></div>';
-    }).join('');
+    root.innerHTML = '<div class="ws-panel"><div class="ws-table-scroll"><table class="ws-table"><thead><tr><th>Service</th><th>Well-known port</th><th>Risky internet exposure?</th></tr></thead><tbody>' +
+      services.map(function (s, i) {
+        return '<tr><td><strong>' + UI.esc(s[0]) + '</strong></td>' +
+          '<td><select class="ws-input" name="port' + i + '" aria-label="Port for ' + UI.esc(s[0]) + '"><option value="">Select port…</option>' +
+          portChoices.map(function (p) { return '<option value="' + p + '">' + p + '</option>'; }).join('') +
+          '</select></td>' +
+          '<td><label class="ws-option"><input type="checkbox" name="risk' + i + '" value="1" /> <span>Risky if exposed</span></label></td></tr>';
+      }).join('') +
+      '</tbody></table></div></div>';
     ctx.setValidator(function () {
       var portOk = true;
-      services.forEach(function (s, i) { if (UI.selectedValue(root, 'port' + i) !== correctIdx[i]) portOk = false; });
+      services.forEach(function (s, i) {
+        var sel = root.querySelector('select[name="port' + i + '"]');
+        if (!sel || sel.value !== s[1]) portOk = false;
+      });
       var riskOk = true;
       services.forEach(function (s, i) {
         var ticked = !!root.querySelector('input[name="risk' + i + '"]:checked');
@@ -389,7 +433,7 @@
         if (ticked !== should) riskOk = false;
       });
       if (portOk && riskOk) return pass('<p>Ports matched and exposures judged: databases (3306), remote desktop (3389) and legacy plaintext FTP (21) should never face the internet without strict controls.</p>');
-      return fail('<p>' + (!portOk ? 'Some port matches are wrong — check the hint list order. ' : '') + (!riskOk ? 'Exposure flags are off: think databases, remote desktop and plaintext FTP. ' : '') + '</p>');
+      return fail('<p>' + (!portOk ? 'Some port matches are wrong or unselected — check the hint list order. ' : '') + (!riskOk ? 'Exposure flags are off: think databases, remote desktop and plaintext FTP. ' : '') + '</p>');
     });
   } };
 
@@ -434,14 +478,31 @@
     ];
     root.innerHTML =
       '<div class="ws-panel"><h3>Packet records (fictional)</h3>' +
-      '<table class="ws-table"><thead><tr><th>Time</th><th>Source</th><th>Destination</th><th>DPort</th><th>Proto</th><th>Payload hint</th></tr></thead><tbody>' +
-      pkts.map(function (p) { return '<tr>' + p.map(function (c, j) { return '<td' + (j === 1 || j === 2 ? ' class="ws-mono"' : '') + '>' + UI.esc(String(c)) + '</td>'; }).join('') + '</tr>'; }).join('') +
-      '</tbody></table>' +
+      '<div class="ws-row"><input class="ws-input" id="np-q" type="search" placeholder="Search IP, port, payload…" aria-label="Filter packets" />' +
+      '<select class="ws-input" id="np-proto" aria-label="Filter by protocol"><option value="">All protocols</option><option>TCP</option><option>UDP</option></select></div>' +
+      '<div class="ws-table-scroll"><table class="ws-table"><thead><tr><th>Time</th><th>Source</th><th>Destination</th><th>DPort</th><th>Proto</th><th>Payload hint</th></tr></thead><tbody>' +
+      pkts.map(function (p, i) { return '<tr data-np="' + i + '">' + p.map(function (c, j) { return '<td' + (j === 1 || j === 2 ? ' class="ws-mono"' : '') + '>' + UI.esc(String(c)) + '</td>'; }).join('') + '</tr>'; }).join('') +
+      '</tbody></table></div><p class="ws-muted" id="np-count"></p>' +
       UI.choiceGroup('pkt2', [
         'Normal DNS + web browsing',
         'DNS tunnelling: data encoded in long TXT queries to one resolver at 02:00–02:03',
         'A port scan is underway'
       ], 1, { legend: 'Classification' }) + '</div>';
+    function applyNpFilter() {
+      var q = (root.querySelector('#np-q').value || '').toLowerCase();
+      var pr = root.querySelector('#np-proto').value;
+      var shown = 0;
+      pkts.forEach(function (p, i) {
+        var show = (!q || p.join(' ').toLowerCase().indexOf(q) !== -1) && (!pr || p[4] === pr);
+        var tr = root.querySelector('[data-np="' + i + '"]');
+        if (tr) tr.style.display = show ? '' : 'none';
+        if (show) shown++;
+      });
+      root.querySelector('#np-count').textContent = 'Showing ' + shown + ' of ' + pkts.length + ' packets.';
+    }
+    root.querySelector('#np-q').addEventListener('input', applyNpFilter);
+    root.querySelector('#np-proto').addEventListener('change', applyNpFilter);
+    applyNpFilter();
     ctx.setValidator(function () {
       var v = UI.selectedValue(root, 'pkt2');
       return v === 1 ? pass('<p>DNS tunnelling identified: long encoded TXT labels at machine-like regularity. Blocking the strings would be whack-a-mole — the host needs investigation.</p>')

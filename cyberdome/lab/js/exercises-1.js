@@ -88,11 +88,11 @@
       var ok = true, notes = [];
       cases.forEach(function (c, i) {
         var v = UI.selectedValue(root, 'url' + i);
-        if (v === c.correct) notes.push('Link ' + (i + 1) + ': correct. ' + c.why);
-        else { ok = false; notes.push('Link ' + (i + 1) + ': re-check the registrable domain.'); }
+        if (v === c.correct) notes.push('<li><strong>Link ' + (i + 1) + ':</strong> correct. ' + UI.esc(c.why) + '</li>');
+        else { ok = false; notes.push('<li><strong>Link ' + (i + 1) + ':</strong> re-check the registrable domain.</li>'); }
       });
       var https = UI.selectedValue(root, 'url-https');
-      if (https !== 1) { ok = false; notes.push('HTTPS encrypts data in transit; criminals can (and do) get certificates too.'); }
+      if (https !== 1) { ok = false; notes.push('<li>HTTPS encrypts data in transit; criminals can (and do) get certificates too.</li>'); }
       return ok ? pass('<ul>' + notes.join('') + '</ul><p>Rule of thumb: read URLs right-to-left to the registrable domain, and treat HTTPS as a transport feature — not a trust badge.</p>')
         : fail('<ul>' + notes.join('') + '</ul>');
     });
@@ -166,7 +166,8 @@
         var detail = root.querySelector('#ph-inbox-detail');
         detail.innerHTML = '<h3>' + UI.esc(e.subject) + '</h3><p class="ws-mono">From: ' + UI.esc(e.from) + '</p><p>' + UI.esc(e.body).replace(/\n/g, '<br>') + '</p>' +
           (e.attach ? '<p><span class="ws-badge is-warn">Attachment: ' + UI.esc(e.attach) + '</span></p>' : '') +
-          '<p class="ws-muted">Tag: ' + UI.esc(e.tag) + '</p>';
+          '<p class="ws-muted">Tag: ' + UI.esc(e.tag) + '</p>' +
+          (e.id !== 3 ? '<p class="ws-alert" style="background:#eef4fb;border:1px solid #2878b5;margin-top:0.75rem;">This is not the flagged account-suspension email. Select email #3 (<strong>URGENT: account suspended in 2 hours</strong>) to open the investigation tools.</p>' : '');
         root.querySelector('#ph-inbox-decision').hidden = e.id !== 3;
         if (e.id === 3) ctx.addEvidence({ title: 'Flagged email opened', detail: e.subject });
       });

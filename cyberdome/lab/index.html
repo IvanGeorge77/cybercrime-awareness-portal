@@ -30,7 +30,7 @@
       <span class="lab-hud-fill" id="hud-xp-bar" style="display:block"></span>
     </span>
     <span class="lab-hud-next" id="hud-next">Next: Threat Hunter at 500 XP</span>
-    <span class="lab-hud-ach" id="hud-achievements">0 / 8 achievements</span>
+    <button type="button" class="lab-hud-btn" id="hud-ach-btn" aria-expanded="false" aria-controls="ach-modal">🏅 <span id="hud-achievements">0 / 8</span></button>
     <button type="button" class="lab-hud-btn" id="hud-mute-btn">🔊 Sound on</button>
     <button type="button" class="lab-hud-btn" id="hud-rm-btn">Reduce motion: OFF</button>
     <button type="button" class="lab-hud-btn" id="hud-quality-btn" data-low="false">Quality: Full</button>
@@ -40,34 +40,58 @@
   </header>
 
   <div class="lab-canvas-wrap" id="lab-canvas-wrap">
-    <p class="lab-canvas-hint">Click a hologram panel over the central table — or use the controls below. Officers work at the back stations.</p>
+    <p class="lab-canvas-hint" id="lab-canvas-hint">Drag to look around · Click an officer, workstation, or hologram panel — or use the dock below.</p>
   </div>
 
   <section class="lab-fallback hidden" id="lab-fallback" aria-label="2D operations hub">
-    <h2>Operations Hub</h2>
-    <p class="lab-fallback-lede" id="lab-3d-notice" role="status">2D mode — every department and mission works here without the 3D view.</p>
+    <div class="lab-fallback-head">
+      <div>
+        <h2>Operations Hub</h2>
+        <p class="lab-fallback-lede" id="lab-3d-notice" role="status">2D mode — every department and mission works here without the 3D view.</p>
+      </div>
+      <div class="lab-fallback-summary" id="fallback-summary"></div>
+    </div>
     <div class="lab-fallback-grid" id="fallback-grid"></div>
   </section>
 
   <section class="lab-dialogue hidden" id="dialogue-panel" aria-label="Officer dialogue">
     <span class="lab-dialogue-avatar" id="dlg-avatar">CD</span>
     <div style="flex:1 1 auto; min-width:0;">
-      <div><span class="lab-dialogue-name" id="dlg-officer">Officer</span><span class="lab-dialogue-dept" id="dlg-dept"></span></div>
+      <div class="lab-dlg-top">
+        <div><span class="lab-dialogue-name" id="dlg-officer">Officer</span><span class="lab-dialogue-dept" id="dlg-dept"></span></div>
+        <button type="button" class="lab-icon-close lab-icon-close-dark" id="dlg-close" aria-label="Close dialogue">✕</button>
+      </div>
       <p class="lab-dialogue-text" id="dlg-text"></p>
-      <button type="button" class="lab-btn-primary" id="dlg-continue">Continue</button>
-      <span class="lab-dialogue-step" id="dlg-step"></span>
+      <div class="lab-dlg-actions">
+        <button type="button" class="lab-btn-primary" id="dlg-continue">Continue</button>
+        <button type="button" class="lab-hud-btn" id="dlg-skip">Skip to missions →</button>
+        <span class="lab-dialogue-step" id="dlg-step"></span>
+      </div>
     </div>
   </section>
 
   <section class="lab-dept-panel hidden" id="dept-panel" aria-live="polite"></section>
 
-  <details class="lab-achievements">
-    <summary>🏅 Achievements &amp; ranks</summary>
-    <div class="lab-ach-body">
-      <ul class="lab-ach-list" id="achievement-list"></ul>
-      <p style="font-size:0.85rem; color:#9db8d2; margin:0.2rem 0 0;">Ranks: Cyber Cadet (0 XP) → Threat Hunter (500) → Cyber Investigator (1,200) → Security Specialist (2,500) → Cyber Guardian (4,000). XP is awarded once per exercise; progress is saved only in this browser.</p>
+  <div class="lab-ach-backdrop hidden" id="ach-backdrop"></div>
+  <section class="lab-ach-modal hidden" id="ach-modal" role="dialog" aria-modal="true" aria-labelledby="ach-modal-title">
+    <div class="lab-ach-head">
+      <h2 id="ach-modal-title">🏅 Ranks &amp; Achievements</h2>
+      <button type="button" class="lab-icon-close lab-icon-close-dark" id="ach-close-btn" aria-label="Close achievements">✕</button>
     </div>
-  </details>
+    <div class="lab-ach-body">
+      <div class="lab-ranks-strip" id="ranks-strip"></div>
+      <ul class="lab-ach-list" id="achievement-list"></ul>
+      <p class="lab-ach-note">XP is awarded once per exercise; progress is saved only in this browser.</p>
+      <div class="lab-reset-zone">
+        <button type="button" class="lab-hud-btn lab-danger-btn" id="lab-reset-btn">Reset Operations Center progress</button>
+        <div class="lab-reset-confirm hidden" id="lab-reset-confirm">
+          <span>Clear all Operations Center XP, missions, and achievements?</span>
+          <button type="button" class="lab-hud-btn lab-danger-btn" id="lab-reset-yes">Yes, reset</button>
+          <button type="button" class="lab-hud-btn" id="lab-reset-no">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <div class="lab-holo-dock">
     <h2 class="lab-holo-title" id="holo-title">Holographic mission table</h2>
@@ -76,7 +100,10 @@
 
   <section id="ws-section" class="ws-section hidden" aria-labelledby="ws-title">
     <div class="ws-head">
-      <span class="ws-dept-label" id="ws-dept">Department</span>
+      <div class="ws-head-top">
+        <span class="ws-dept-label" id="ws-dept">Department</span>
+        <button type="button" class="ws-close-x" id="ws-close-x" aria-label="Close mission workspace">✕</button>
+      </div>
       <h2 id="ws-title">Exercise</h2>
       <span class="ws-mode-pill" id="ws-mode">Training mode</span>
       <span class="ws-timer" id="ws-timer" aria-live="polite"></span>
@@ -91,9 +118,10 @@
         <div>
           <div id="ws-main"></div>
           <div class="ws-actions">
-            <button type="button" class="ws-btn ws-ghost" id="ws-hint-btn">💡 Hint</button>
-            <button type="button" class="ws-btn ws-primary" id="ws-submit">Submit mission</button>
-            <button type="button" class="ws-btn ws-secondary" id="ws-return-btn">← Return to officer</button>
+            <button type="button" class="ws-btn ws-btn-ghost" id="ws-hint-btn">💡 Hint</button>
+            <button type="button" class="ws-btn ws-btn-primary" id="ws-submit">Submit mission</button>
+            <button type="button" class="ws-btn ws-btn-primary hidden" id="ws-next-btn">Next mission →</button>
+            <button type="button" class="ws-btn ws-btn-secondary" id="ws-return-btn">← Return to officer</button>
           </div>
           <div class="ws-feedback hidden" id="ws-feedback" aria-live="polite"></div>
         </div>

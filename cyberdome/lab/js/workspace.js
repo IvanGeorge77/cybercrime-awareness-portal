@@ -81,6 +81,11 @@
 
   var current = null;
 
+  function dispatchCleanup(root) {
+    if (!root) return;
+    try { root.dispatchEvent(new CustomEvent('ws-cleanup')); } catch (e) { /* ignore */ }
+  }
+
   function open(dept, exercise, mode, opts) {
     opts = opts || {};
     closeTimer();
@@ -89,11 +94,15 @@
     var titleEl = document.getElementById('ws-title');
     if (!root || !impl) return false;
 
+    dispatchCleanup(root);
+
     current = {
       exercise: exercise, dept: dept, mode: mode || 'training',
       validator: null, extra: null, hintText: opts.hint || '', hintsUsed: 0,
-      evidence: [], timerInt: null, deadline: null, submitted: false,
-      onReturn: opts.onReturn || null, onPass: opts.onPass || null, isFinal: !!opts.isFinal
+      evidence: [], evidenceKeys: {}, timerInt: null, deadline: null, submitted: false,
+      onReturn: opts.onReturn || null, onPass: opts.onPass || null,
+      onNext: opts.onNext || null, nextLabel: opts.nextLabel || 'Next mission →',
+      isFinal: !!opts.isFinal
     };
 
     document.getElementById('ws-dept').textContent = dept ? (dept.officer + ' · ' + dept.role) : 'Operation CyberShield';
@@ -108,6 +117,8 @@
     document.getElementById('ws-hint-box').classList.add('hidden');
     document.getElementById('ws-hint-btn').disabled = false;
     document.getElementById('ws-submit').disabled = false;
+    var nextBtn = document.getElementById('ws-next-btn');
+    if (nextBtn) nextBtn.classList.add('hidden');
 
     root.innerHTML = '';
     var ctx = {
@@ -118,7 +129,15 @@
       setValidator: function (fn) { current.validator = fn; },
       onSubmitExtra: function (fn) { current.extra = fn; },
       setHint: function (t) { current.hintText = t; },
+      setInstructions: function (html) {
+        var el = document.getElementById('ws-instructions');
+        if (el) el.innerHTML = html || '';
+      },
       addEvidence: function (item) {
+        if (!current || !item) return false;
+        var key = String(item.title || '') + '::' + String(item.detail || '');
+        if (current.evidenceKeys[key]) return false;
+        current.evidenceKeys[key] = true;
         current.evidence.push(item);
         var list = document.getElementById('ws-evidence-list');
         if (list.querySelector('.ws-muted')) list.innerHTML = '';
@@ -126,8 +145,9 @@
         li.innerHTML = '<strong>' + esc(item.title) + '</strong>' + (item.detail ? '<div class="ws-mono">' + esc(item.detail) + '</div>' : '');
         list.appendChild(li);
         if (window.LabAudio) window.LabAudio.click();
+        return true;
       },
-      getEvidence: function () { return current.evidence.slice(); }
+      getEvidence: function () { return current ? current.evidence.slice() : []; }
     };
     current.ctx = ctx;
     try {
@@ -189,6 +209,13 @@
     if (result.passed) {
       current.submitted = true;
       closeTimer();
+      var submitBtn = document.getElementById('ws-submit');
+      if (submitBtn) submitBtn.disabled = true;
+      var nextBtn = document.getElementById('ws-next-btn');
+      if (nextBtn && current.onNext) {
+        nextBtn.textContent = current.nextLabel;
+        nextBtn.classList.remove('hidden');
+      }
       if (current.onPass) current.onPass(result, current);
       if (window.CyberLabApp) window.CyberLabApp.handleExercisePass(current.exercise, current.dept, current);
     }
@@ -212,21 +239,38 @@
     var section = document.getElementById('ws-section');
     if (section) section.classList.add('hidden');
     var main = document.getElementById('ws-main');
+    dispatchCleanup(main);
     if (main) main.innerHTML = '';
+    var nextBtn = document.getElementById('ws-next-btn');
+    if (nextBtn) nextBtn.classList.add('hidden');
     var cb = current && current.onReturn;
     current = null;
     if (cb) cb();
   }
+  function next() {
+    if (!current || !current.onNext) return;
+    var go = current.onNext;
+    closeTimer();
+    var main = document.getElementById('ws-main');
+    dispatchCleanup(main);
+    if (main) main.innerHTML = '';
+    current = null;
+    go();
+  }
   window.LabWorkspace = {
-    open: open, submit: submit, useHint: useHint, close: close,
+    open: open, submit: submit, useHint: useHint, close: close, next: next,
     current: function () { return current; }
   };
   document.addEventListener('DOMContentLoaded', function () {
     var s = document.getElementById('ws-submit');
     var h = document.getElementById('ws-hint-btn');
     var r = document.getElementById('ws-return-btn');
+    var x = document.getElementById('ws-close-x');
+    var n = document.getElementById('ws-next-btn');
     if (s) s.addEventListener('click', submit);
     if (h) h.addEventListener('click', useHint);
     if (r) r.addEventListener('click', close);
+    if (x) x.addEventListener('click', close);
+    if (n) n.addEventListener('click', next);
   });
 })();
