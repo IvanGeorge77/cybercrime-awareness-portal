@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Progress | CyberDome Portal</title>
+  <link rel="stylesheet" href="../css/style.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  </head>
+<body>
+<a href="#main" class="skip-link">Skip to main content</a>
+  <div class="cd-layout">
+  <aside class="cd-sidebar" id="cd-sidebar" aria-label="Portal navigation">
+    <div class="cd-brand"><a href="../index.html" class="cd-brand-link"><span class="cd-brand-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span>
+      <span class="cd-brand-text"><span class="cd-brand-name">CYBERDOME</span><span class="cd-brand-sub">Cybercrime Awareness Portal</span></span></a><button type="button" class="cd-nav-close" id="cd-nav-close" aria-label="Close navigation menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <nav class="cd-nav" aria-label="Main portal navigation">
+      <ul class="cd-nav-list"><li><a href="../index.html" class="cd-nav-link"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg><span class="cd-nav-label">Home</span></a></li><li><a href="../about.html" class="cd-nav-link"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span class="cd-nav-label">About CyberDome</span></a></li><li class="cd-has-submenu">
+          <div class="cd-nav-row"><a href="../learn/index.html" class="cd-nav-link"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span class="cd-nav-label">Learning Hub</span></a><button type="button" class="cd-submenu-toggle" aria-expanded="false" aria-controls="cd-submenu-learn" aria-label="Toggle Learning Hub submenu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+          <ul class="cd-submenu" id="cd-submenu-learn"><li><a href="../learn/phishing.html" class="cd-nav-link"><span class="cd-nav-label">Phishing</span></a></li><li><a href="../learn/upi-fraud.html" class="cd-nav-link"><span class="cd-nav-label">UPI and Online Payment Fraud</span></a></li><li><a href="../learn/otp-scams.html" class="cd-nav-link"><span class="cd-nav-label">OTP Scams</span></a></li><li><a href="../learn/social-engineering.html" class="cd-nav-link"><span class="cd-nav-label">Social Engineering</span></a></li><li><a href="../learn/identity-theft.html" class="cd-nav-link"><span class="cd-nav-label">Identity Theft</span></a></li><li><a href="../learn/cyberbullying.html" class="cd-nav-link"><span class="cd-nav-label">Cyberbullying</span></a></li></ul>
+        </li><li class="cd-has-submenu">
+          <div class="cd-nav-row"><a href="../practical/index.html" class="cd-nav-link"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v6L4.5 18a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 8V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></svg><span class="cd-nav-label">Practical Lab</span></a><button type="button" class="cd-submenu-toggle" aria-expanded="false" aria-controls="cd-submenu-practical" aria-label="Toggle Practical Lab submenu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+          <ul class="cd-submenu" id="cd-submenu-practical"><li><a href="../practical/phishing-game.html" class="cd-nav-link"><span class="cd-nav-label">Phishing Email Detection</span></a></li><li><a href="../practical/sms-game.html" class="cd-nav-link"><span class="cd-nav-label">SMS Scam Detection</span></a></li><li><a href="../practical/password-game.html" class="cd-nav-link"><span class="cd-nav-label">Password Making Challenge</span></a></li><li><a href="../practical/cyber-crime-cases.html" class="cd-nav-link"><span class="cd-nav-label">Cybercrime Investigation Lab</span></a></li></ul>
+        </li><li class="cd-has-submenu">
+          <div class="cd-nav-row"><a href="../simulations/index.html" class="cd-nav-link"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="m10 9 5 3-5 3Z"/><path d="M8 21h8"/><path d="M12 18v3"/></svg><span class="cd-nav-label">Simulation Lab</span></a><button type="button" class="cd-submenu-toggle" aria-expanded="false" aria-controls="cd-submenu-simulations" aria-label="Toggle Simulation Lab submenu"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+          <ul class="cd-submenu" id="cd-submenu-simulations"><li><a href="../simulations/phishing.html" class="cd-nav-link"><span class="cd-nav-label">Compromised University Account</span></a></li><li><a href="../simulations/upi.html" class="cd-nav-link"><span class="cd-nav-label">UPI Collect Request Fraud</span></a></li></ul>
+        </li><li><a href="../quiz/index.html" class="cd-nav-link"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg><span class="cd-nav-label">Quiz &amp; Assessment</span></a></li><li><a href="../toolkit/index.html" class="cd-nav-link"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span class="cd-nav-label">Safety Toolkit</span></a></li><li><a href="../progress/index.html" class="cd-nav-link cd-active"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 14l4-4 3 3 5-6"/></svg><span class="cd-nav-label">My Progress</span></a></li><li><hr class="cd-nav-divider" /></li><li><a href="../resources.html" class="cd-nav-link"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg><span class="cd-nav-label">Contact &amp; Resources</span></a></li></ul>
+    </nav>
+    <div class="cd-sidebar-foot">
+      <button type="button" class="cd-collapse-btn" id="cd-collapse-btn" aria-expanded="true" aria-label="Collapse sidebar"><svg class="cd-collapse-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg><span class="cd-nav-label">Collapse sidebar</span></button>
+      <p class="cd-sidebar-note">Educational portal for students. Progress is saved only in this browser.</p>
+    </div>
+  </aside>
+  <div class="cd-sidebar-backdrop" id="cd-sidebar-backdrop"></div>
+  <div class="cd-main-wrap">
+  <div class="cd-topbar">
+      <button type="button" class="cd-menu-btn" id="cd-menu-btn" aria-expanded="false" aria-controls="cd-sidebar" aria-label="Open navigation menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
+      <nav class="cd-breadcrumb" aria-label="Breadcrumb"><ol><li><a href="../index.html">Home</a></li><li aria-current="page">My Progress</li></ol></nav>
+      <span class="cd-topbar-context">My learning record</span>
+    </div>
+  
+<main id="main" class="cd-page">
+  <div class="cd-page-head">
+    <p class="cd-eyebrow">My Progress</p>
+    <h1 class="cd-page-title">My Progress</h1>
+    <p class="cd-page-subtitle">Your lesson completions, best activity scores and latest quiz result — saved only in this browser. CyberDome has no accounts, so progress stays on this device and is not shared anywhere.</p>
+  </div>
+
+  <div id="pg-root">
+    <section class="cd-card" aria-labelledby="pg-overall-title">
+      <h2 id="pg-overall-title" style="margin-bottom:0.4rem;">Overall progress</h2>
+      <p style="margin:0 0 0.6rem;"><span class="cd-overall-score" id="pg-overall-pct">0%</span> <span style="color:var(--cd-text-secondary);" id="pg-overall-count">0 of 13 tracked items</span></p>
+      <div class="cd-progress-track" role="progressbar" aria-label="Overall progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="cd-progress-fill" id="pg-overall-bar"></div>
+      </div>
+      <details style="margin-top:1rem;">
+        <summary style="cursor:pointer; font-weight:600; color:var(--cd-primary);">How overall progress is calculated</summary>
+        <p style="color:var(--cd-text-secondary); margin:0.6rem 0 0;">
+          CyberDome tracks 13 items: 6 Learning Hub lessons, 4 Practical Lab activities, 2 Simulation Lab scenarios, and 1 quiz attempt (your latest recorded attempt). An item counts when a lesson is marked complete, an activity or simulation has any recorded best score in this browser, or a quiz attempt has been recorded. Overall progress = counted items ÷ 13 × 100. Activity figures below are <strong>best</strong> scores; the quiz figure is your <strong>latest</strong> attempt, because the quiz stores its most recent result rather than a best score.
+        </p>
+      </details>
+      <p class="cd-empty-state" id="pg-empty" style="margin-top:1rem;">No progress recorded yet in this browser. Complete a lesson, try an activity, or take the quiz and your results will appear here.</p>
+    </section>
+
+    <h2 class="cd-section-title" style="margin-top:0.4rem;">Learning Hub lessons <span style="color:var(--cd-text-secondary); font-size:0.95rem; font-weight:600;" id="pg-lessons-summary"></span></h2>
+    <div class="cd-table-wrap" style="margin-bottom:1.6rem;">
+      <table class="cd-table">
+        <caption>Lesson completion (saved in this browser when you pass a lesson knowledge check or mark a lesson complete)</caption>
+        <thead><tr><th scope="col">Lesson</th><th scope="col">Status</th></tr></thead>
+        <tbody id="pg-lessons-body"><tr><td colspan="2">Loading…</td></tr></tbody>
+      </table>
+    </div>
+
+    <h2 class="cd-section-title">Practical Lab best scores <span style="color:var(--cd-text-secondary); font-size:0.95rem; font-weight:600;" id="pg-practical-summary"></span></h2>
+    <div class="cd-table-wrap" style="margin-bottom:1.6rem;">
+      <table class="cd-table">
+        <caption>Best score recorded in this browser for each activity (0 or “not attempted” means no completed result is stored yet)</caption>
+        <thead><tr><th scope="col">Activity</th><th scope="col">Best score</th></tr></thead>
+        <tbody id="pg-practical-body"><tr><td colspan="2">Loading…</td></tr></tbody>
+      </table>
+    </div>
+
+    <h2 class="cd-section-title">Simulation Lab best scores <span style="color:var(--cd-text-secondary); font-size:0.95rem; font-weight:600;" id="pg-sims-summary"></span></h2>
+    <div class="cd-table-wrap" style="margin-bottom:1.6rem;">
+      <table class="cd-table">
+        <caption>Best score recorded in this browser for each simulation</caption>
+        <thead><tr><th scope="col">Simulation</th><th scope="col">Best score</th></tr></thead>
+        <tbody id="pg-sims-body"><tr><td colspan="2">Loading…</td></tr></tbody>
+      </table>
+    </div>
+
+    <h2 class="cd-section-title">Quiz &amp; Assessment <span style="color:var(--cd-text-secondary); font-size:0.95rem; font-weight:600;" id="pg-quiz-summary"></span></h2>
+    <section class="cd-card" aria-label="Latest quiz result">
+      <p id="pg-quiz-result" style="margin:0;">Loading…</p>
+      <p style="margin:1rem 0 0;"><a href="../quiz/index.html" class="cd-btn cd-btn-primary">Go to Quiz &amp; Assessment</a></p>
+    </section>
+
+    <section class="cd-card" aria-labelledby="pg-reset-title">
+      <h2 id="pg-reset-title">Reset progress</h2>
+      <p style="color:var(--cd-text-secondary);">
+        This removes only CyberDome’s own progress data stored in this browser: lesson completions, activity and simulation best scores, and your latest quiz result. It does not delete anything else stored in your browser by other websites or tools.
+      </p>
+      <button type="button" class="cd-btn cd-btn-danger" id="pg-reset-btn" aria-expanded="false" aria-controls="pg-reset-confirm">Reset my progress</button>
+      <div class="cd-empty-state hidden" id="pg-reset-confirm" style="margin-top:1rem; border-color:var(--cd-danger);" role="alertdialog" aria-labelledby="pg-reset-confirm-title" aria-describedby="pg-reset-confirm-text">
+        <p id="pg-reset-confirm-title" style="margin-top:0;"><strong>Are you sure?</strong></p>
+        <p id="pg-reset-confirm-text">All CyberDome progress in this browser will be cleared and cannot be recovered. Other browser data will not be touched.</p>
+        <div style="display:flex; flex-wrap:wrap; gap:0.7rem;">
+          <button type="button" class="cd-btn cd-btn-danger" id="pg-reset-confirm-btn">Yes, reset CyberDome progress</button>
+          <button type="button" class="cd-btn cd-btn-secondary" id="pg-reset-cancel-btn">Cancel</button>
+        </div>
+      </div>
+      <p class="hidden" id="pg-reset-done" style="color:var(--cd-success); font-weight:600; margin-top:1rem;" role="status">Progress reset. Your CyberDome results in this browser have been cleared.</p>
+    </section>
+  </div>
+  <noscript><p class="cd-empty-state">My Progress needs JavaScript to read scores saved in this browser. Please enable JavaScript, or revisit the individual activities to see your stored best scores there.</p></noscript>
+</main>
+<footer class="cd-footer">
+    <div class="cd-footer-inner">
+      <div>
+        <p class="cd-footer-brand"><span class="cd-brand-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="cd-footer-brand-name">CYBERDOME</span></p>
+        <p>A cybercrime awareness portal for school and college students: learn to recognise online threats, practise with fictional scenarios, and build safer digital habits.</p>
+        <p class="cd-disclaimer">CyberDome is an educational portal. It does not register or investigate cybercrime complaints. Report fraud in India on <strong>1930</strong> or at <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener">cybercrime.gov.in</a>.</p>
+      </div>
+      <nav aria-label="Footer quick navigation">
+        <h3>Quick Navigation</h3>
+        <ul>
+          <li><a href="../index.html">Home</a></li>
+          <li><a href="../about.html">About CyberDome</a></li>
+          <li><a href="../simulations/index.html">Simulation Lab</a></li>
+          <li><a href="../quiz/index.html">Quiz &amp; Assessment</a></li>
+          <li><a href="../toolkit/index.html">Safety Toolkit</a></li>
+          <li><a href="../progress/index.html">My Progress</a></li>
+          <li><a href="../resources.html">Contact &amp; Resources</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="Footer learning links">
+        <h3>Learning Hub</h3>
+        <ul><li><a href="../learn/phishing.html">Phishing</a></li><li><a href="../learn/upi-fraud.html">UPI and Online Payment Fraud</a></li><li><a href="../learn/otp-scams.html">OTP Scams</a></li><li><a href="../learn/social-engineering.html">Social Engineering</a></li><li><a href="../learn/identity-theft.html">Identity Theft</a></li><li><a href="../learn/cyberbullying.html">Cyberbullying</a></li></ul>
+      </nav>
+      <nav aria-label="Footer practical links">
+        <h3>Practical Lab</h3>
+        <ul><li><a href="../practical/phishing-game.html">Phishing Email Detection</a></li><li><a href="../practical/sms-game.html">SMS Scam Detection</a></li><li><a href="../practical/password-game.html">Password Making Challenge</a></li><li><a href="../practical/cyber-crime-cases.html">Cybercrime Investigation Lab</a></li></ul>
+        <h3 style="margin-top:1rem;">Official Reporting</h3>
+        <ul>
+          <li>Financial fraud helpline: <strong>1930</strong></li>
+          <li><a href="https://cybercrime.gov.in/" target="_blank" rel="noopener">cybercrime.gov.in</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="cd-footer-bottom">
+      <p style="margin:0;">&copy; <span data-cd-year>2026</span> CyberDome — Cybercrime Awareness Portal. For education only; all scenarios are fictional. Stay Alert. Stay Safe. Stay Secure.</p>
+    </div>
+  </footer>
+</div>
+  </div>
+<script src="../js/main.js"></script>
+<script src="../js/progress.js"></script>
+</body>
+</html>

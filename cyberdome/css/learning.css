@@ -1,0 +1,54 @@
+/* ==========================================================================
+   CyberDome – Learning Hub styles (scoped with .learn- prefix)
+   Loaded after style.css on Learning Hub pages only.
+   ========================================================================== */
+.learn-topic-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem; }
+.learn-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.learn-card-meta { color: var(--cd-primary); font-size: 0.85rem; font-weight: 700; margin-top: 0.5rem; }
+
+/* Lesson article */
+.learn-article { max-width: 860px; }
+.learn-article section {
+  background: var(--cd-card); border: 1px solid var(--cd-border); border-radius: var(--cd-radius);
+  padding: 1.4rem 1.6rem; margin-bottom: 1.1rem;
+}
+.learn-article h2 { font-size: 1.25rem; margin: 0 0 0.6rem; color: var(--cd-sidebar); }
+.learn-article p, .learn-article li { color: var(--cd-text-secondary); }
+.learn-article ul, .learn-article ol { margin: 0.4rem 0 0.4rem 1.3rem; line-height: 1.7; }
+.learn-article strong { color: var(--cd-text); }
+.learn-case-study { border-left: 4px solid var(--cd-warning); background: #fdf8ef; }
+.learn-case-study h2 { color: #7a5a1e; }
+.learn-warning-list li { margin-bottom: 0.3rem; }
+
+/* Lesson actions / status */
+.learn-lesson-actions {
+  display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center;
+  background: var(--cd-card); border: 1px solid var(--cd-border); border-radius: var(--cd-radius);
+  padding: 1.15rem 1.4rem; margin-bottom: 1.1rem;
+}
+.learn-lesson-status { color: var(--cd-text-secondary); font-size: 0.95rem; font-weight: 600; }
+.learn-lesson-status.is-complete { color: var(--cd-success); }
+
+/* Knowledge check */
+.learn-check fieldset { border: 1px solid var(--cd-border); border-radius: 6px; padding: 1rem 1.15rem; margin: 0 0 1rem; }
+.learn-check legend { font-weight: 700; color: var(--cd-text); padding: 0 0.4rem; }
+.learn-check-option { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.45rem 0.5rem; border-radius: 6px; cursor: pointer; color: var(--cd-text); }
+.learn-check-option:hover { background: var(--cd-secondary); }
+.learn-check-option input { margin-top: 0.25rem; accent-color: var(--cd-primary); width: 1.05rem; height: 1.05rem; flex-shrink: 0; }
+.learn-check-feedback { margin-top: 1rem; border-radius: 6px; padding: 1rem 1.15rem; line-height: 1.6; border: 1px solid var(--cd-border); }
+.learn-check-feedback.is-pass { border-color: var(--cd-success); background: #eef7f2; color: var(--cd-text); }
+.learn-check-feedback.is-fail { border-color: var(--cd-danger); background: #fdf0f0; color: var(--cd-text); }
+.learn-check-feedback ul { margin: 0.5rem 0 0 1.25rem; }
+.learn-check-feedback li { margin-bottom: 0.35rem; }
+
+/* Prev / next lesson navigation */
+.learn-lesson-nav { display: flex; flex-wrap: wrap; gap: 0.8rem; justify-content: space-between; margin-top: 1.4rem; }
+.learn-lesson-nav a { flex: 1 1 240px; }
+
+@media (max-width: 1150px) {
+  .learn-topic-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 620px) {
+  .learn-topic-grid { grid-template-columns: 1fr; }
+  .learn-article section { padding: 1.15rem 1.1rem; }
+}

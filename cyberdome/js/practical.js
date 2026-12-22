@@ -1,6 +1,6 @@
 /* ==========================================================================
    CyberDome – Practical Lab JavaScript
-   Activities: Phishing Detection (10), SMS Scam Detection (10), Password Builder
+   Activities: Phishing Detection (15), SMS Scam Detection (10), Password Builder
    All checks run locally. No real passwords are stored or transmitted.
  ========================================================================== */
 
@@ -18,7 +18,7 @@ function escapeHtml(text) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  ACTIVITY A: PHISHING EMAIL DETECTION – 10 Challenges              */
+/*  ACTIVITY A: PHISHING EMAIL DETECTION – 15 Challenges              */
 /* ------------------------------------------------------------------ */
 const phishingChallenges = [
   {
@@ -200,7 +200,11 @@ const phishingChallenges = [
   },
   {
     id: 13,
-    difficulty: 'intermediate',
+    /* Reclassified intermediate -> beginner (only change to the original 15
+       challenges): this is an obvious legitimate university.edu library
+       reminder, the same pattern as beginner challenges 11 and 12, and the
+       redesign requires 5 challenges per level. Content/answer unchanged. */
+    difficulty: 'beginner',
     senderName: 'Campus Library',
     sender: 'library@university.edu',
     subject: 'Book Due Reminder – "Introduction to Cybersecurity"',
@@ -233,132 +237,493 @@ const phishingChallenges = [
   },
 ];
 
-let phishingIndex = 0;
-let phishingScore = 0;
-let phishingAnswered = false;
+/* ------------------------------------------------------------------ */
+/*  Phishing investigation engine                                     */
+/*  The 15 challenges above are preserved verbatim (sender, subject,  */
+/*  body, answer, warningSigns, hint). Educational supplements below  */
+/*  (dates, recipients, explanations, safe actions) are presentation  */
+/*  layers only and never change a challenge or its answer.           */
+/*  Scoring: 20 points per correct classification, 0 for incorrect,   */
+/*  no hint deduction. Max 100 per level, 300 across all 15.          */
+/* ------------------------------------------------------------------ */
+
+const PHISH_POINTS_PER_CORRECT = 20;
+const PHISH_BEST_KEY = 'cd_practical_phishing_best'; /* legacy campaign best – kept for compatibility */
+const PHISH_LEVELS_KEY = 'cd_practical_phishing_levels'; /* latest completed attempt per level */
+
+const phishMeta = {
+  1:  { date: 'Mon, 2 Sep 2024, 08:14', to: 'alex.morgan@university.edu' },
+  2:  { date: 'Sat, 31 Aug 2024, 09:02', to: 'alex.morgan@example.com' },
+  3:  { date: 'Tue, 3 Sep 2024, 11:40', to: 'alex.morgan@example.com' },
+  4:  { date: 'Wed, 4 Sep 2024, 13:25', to: 'alex.morgan@university.edu' },
+  5:  { date: 'Thu, 5 Sep 2024, 07:48', to: 'alex.morgan@example.com' },
+  6:  { date: 'Fri, 6 Sep 2024, 10:12', to: 'alex.morgan@example.com' },
+  7:  { date: 'Sat, 7 Sep 2024, 15:30', to: 'alex.morgan@example.com' },
+  8:  { date: 'Sun, 8 Sep 2024, 08:05', to: 'alex.morgan@example.com' },
+  9:  { date: 'Mon, 9 Sep 2024, 22:17', to: 'alex.morgan@example.com' },
+  10: { date: 'Tue, 10 Sep 2024, 09:44', to: 'accounts.team@example.com' },
+  11: { date: 'Wed, 11 Sep 2024, 12:00', to: 'alex.morgan@university.edu' },
+  12: { date: 'Fri, 30 Aug 2024, 08:30', to: 'alex.morgan@example.com' },
+  13: { date: 'Thu, 12 Sep 2024, 09:15', to: 'alex.morgan@university.edu' },
+  14: { date: 'Fri, 13 Sep 2024, 10:00', to: 'alex.morgan@university.edu' },
+  15: { date: 'Sat, 14 Sep 2024, 16:20', to: 'alex.morgan@university.edu' },
+};
+
+/* Beginner-friendly explanations shown only AFTER a decision is submitted. */
+const phishExplanations = {
+  1: 'The display name looks like University IT Services, but the actual sender domain (univ-verification.edu) is not the university domain. The message then pressures you to verify credentials within 2 hours through an unfamiliar link — a classic credential-harvesting pattern.',
+  2: 'In this fictional scenario the message is reasonably trustworthy: it comes from the bank domain named in the message, it does not send you to a login link, and it tells you to use the official website or the phone number on the back of your card if you are concerned.',
+  3: 'Unexpected scholarship approval plus a request to submit banking details through an emailed link is a strong warning sign. Genuine award processes do not collect bank details this way, and the 48-hour threat is designed to stop you checking.',
+  4: 'Someone is impersonating a professor from a personal Gmail address and asking for personal phone/WhatsApp details for a vague, urgently-paid role. University staff contact students from official university addresses, not personal accounts.',
+  5: 'The sender domain (cloudstorage-full.net) does not belong to a known storage provider, the greeting is generic, and the message uses fear of losing files to push you to an upgrade/payment page on that unfamiliar domain.',
+  6: 'An unsolicited interview invitation mainly exists to get you onto an unfamiliar external site for an "assessment". If you did not apply to that company, treat it as untrusted and verify through the company\'s official careers domain instead.',
+  7: 'Legitimate refunds are normally automatic and do not require you to log in through an emailed link to "confirm" them. The link domain does not match the store where you shopped, so logging in there could hand over your credentials.',
+  8: 'HR and payroll never legitimately ask staff to submit bank details through an emailed link. The sender is a third-party-sounding payroll domain, not your company domain, and the deadline creates pressure to act without checking.',
+  9: 'A real password-reset message would not ask you to enter your current password on a linked page. The sender domain matches no known service, and the reset was not requested by you — both signs of a credential-harvesting attempt.',
+  10: 'This is the classic business-email-compromise pattern: bank details "change" by email and you are asked to pay an outstanding invoice to a new account. The sender domain does not match the known supplier, and no independent verification route is offered.',
+  11: 'This confirmation is consistent with legitimate university mail: it comes from the official university domain, lists specific courses, and points you to the university.edu student portal. It asks for no credentials through email.',
+  12: 'This statement notice matches legitimate bank behaviour in this scenario: official bank domain, regular monthly timing, and instruction to log in through the official website (not an emailed link). Nothing urgent or secret is requested.',
+  13: 'A routine library reminder from the official university domain, naming a specific book and due date, with return/renew options that do not involve payment or credentials. Not every everyday email is phishing.',
+  14: 'This event invitation is consistent with legitimate university mail: official university domain, specific verifiable date and venue, and registration through the official university portal. No personal data is requested by email.',
+  15: 'This scholarship notice is consistent with legitimate mail: official university domain, states clearly that no further action is required, and the money is applied automatically to your student account. It sends you nowhere to enter credentials.',
+};
+
+const phishTrustSignals = {
+  2: ['Sender domain matches the bank named in the message (nationalbank.com).', 'Directs you to the official website instead of a clickable login link.', 'Gives a safe out-of-band contact route: the number on the back of your card.', 'No urgency, threats or requests for credentials or banking details.'],
+  11: ['Sent from registrar@university.edu — the official university domain.', 'References specific courses and fees you can verify in the student portal.', 'The portal address is on the same official university.edu domain.', 'No urgent credential request.'],
+  12: ['Sent from statements@nationalbank.com — the official bank domain.', 'Monthly statement timing with no pressure tactics.', 'Tells you to log in via the official website, not an emailed link.', 'Offers the card contact number for anything unexpected.'],
+  13: ['Sent from library@university.edu — the official university domain.', 'Names a specific title, author and due date.', 'Offers an in-person return option at the circulation desk.', 'No payment request and no suspicious links.'],
+  14: ['Sent from careerservices@university.edu — the official university domain.', 'Specific, verifiable event details (date, time, venue, employers).', 'Registration is via the official university.edu portal.', 'No request for personal data, credentials or payment.'],
+  15: ['Sent from scholarships@university.edu — the official university domain.', 'Explicitly says no further action is required.', 'Funds are applied automatically to your student account.', 'No links asking for credentials or banking details.'],
+};
+
+const phishSafeActions = {
+  1: 'Do not open the link. Open the university portal by typing its known address yourself, or contact IT Services via the official helpdesk number from the university website. If you entered credentials anywhere similar, change your password on the official site and alert IT.',
+  2: 'No action is needed. If you are ever unsure about a bank message, ignore email links, open the bank\'s official app/website yourself, or call the number on the back of your card.',
+  3: 'Do not submit banking details. Verify the offer through your university financial-aid office or the foundation\'s official contact details from its real website.',
+  4: 'Do not reply with phone or WhatsApp details. Contact the professor through the address published in the official Computer Science department directory.',
+  5: 'Open your real storage provider\'s official app or website yourself and check usage and alerts there — never through an emailed upgrade link.',
+  6: 'Do not complete the assessment link. If you actually applied, contact the company via its official careers domain (typed yourself) to confirm the invitation.',
+  7: 'Go to the store\'s official site or app yourself and check your orders and refunds there. A genuine refund never needs you to log in through an email link.',
+  8: 'Do not enter bank details. Call HR/payroll on a known internal number to verify whether any deposit update is really required, and report the email to IT security.',
+  9: 'If you need a reset, go to the service\'s official site yourself. A legitimate reset never asks for your current password on an emailed page — report messages like this as phishing.',
+  10: 'Stop the payment. Verify the bank-detail change by phoning the supplier on a previously known number (never one from this email) and escalate to your finance team before paying anything.',
+  11: 'You can verify your registration any time in the official student portal. When in doubt, reach the portal by typing its address yourself rather than following email links.',
+  12: 'No action needed. For any bank concern, use the official app/website or the number on the back of your card — never links in email.',
+  13: 'Renew or return the book via the library portal or circulation desk as usual. This is a routine reminder with no payment or credential request.',
+  14: 'Register only through the official university portal if you wish to attend. The message itself requests nothing sensitive.',
+  15: 'No action is required. You can confirm the disbursement in the official student portal whenever you log in through its known address.',
+};
+
+const phishLevelLessons = {
+  beginner: [
+    'Check the full sender address and domain — a trusted-looking display name proves nothing.',
+    'Urgency plus a request to verify credentials or pay through a link is a major warning sign.',
+    'Privileged services direct you to their official website or portal; type the address yourself instead of clicking.',
+    'A legitimate email can still contain a link — judge the whole message, not one feature.',
+  ],
+  intermediate: [
+    'Impersonators borrow real names and roles (professors, recruiters, support teams) from look-alike domains.',
+    'Banking details, phone numbers and assessments are never legitimately harvested through emailed links.',
+    'Unexpected offers with deadlines are designed to stop you verifying — slow down and check independently.',
+    'Generic greetings (“Dear User”) and unfamiliar sender domains are worth investigating.',
+  ],
+  advanced: [
+    'Refunds, payroll changes, password resets and supplier bank changes are high-value targets — verify out-of-band every time.',
+    'A legitimate reset never asks for your current password; a legitimate refund never needs an emailed login link.',
+    'Payment-instruction changes by email are a classic fraud pattern: confirm on a previously known phone number.',
+    'Combine clues (domain, request, urgency, headers) — no single field proves a message safe or malicious.',
+  ],
+};
+
+const PHISH_RISKY_EXTENSIONS = ['exe', 'scr', 'com', 'bat', 'cmd', 'ps1', 'vbs', 'js', 'jse', 'wsf', 'msi', 'dll', 'jar', 'iso', 'img', 'docm', 'xlsm', 'pptm', 'zip', 'rar', '7z', 'html', 'htm', 'lnk'];
+
+function phishPerformanceLabel(pct) {
+  if (pct >= 90) return 'Excellent Investigator';
+  if (pct >= 75) return 'Skilled Investigator';
+  if (pct >= 60) return 'Developing Skills';
+  return 'Needs More Practice';
+}
+
+function phishStorageGet(key) {
+  try { return localStorage.getItem(key); } catch (e) { return null; }
+}
+function phishStorageSet(key, value) {
+  try { localStorage.setItem(key, value); } catch (e) { /* storage unavailable – game still works */ }
+}
+function phishBestForLevel(level) {
+  const n = parseInt(phishStorageGet('cd_practical_phishing_best_' + level) || '0', 10);
+  return Number.isFinite(n) ? n : 0;
+}
+function phishCampaignBest() {
+  const n = parseInt(phishStorageGet(PHISH_BEST_KEY) || '0', 10);
+  return Number.isFinite(n) ? n : 0;
+}
+function phishLatestAttempts() {
+  try {
+    const parsed = JSON.parse(phishStorageGet(PHISH_LEVELS_KEY) || '{}');
+    return (parsed && typeof parsed === 'object') ? parsed : {};
+  } catch (e) { return {}; }
+}
+function phishSenderDomain(challenge) {
+  const parts = String(challenge.sender || '').split('@');
+  return parts.length > 1 ? parts[1].trim().toLowerCase() : '';
+}
+function phishUrlHost(url) {
+  return String(url).replace(/^https?:\/\//i, '').split('/')[0].split(':')[0].toLowerCase();
+}
+function phishExtractUrls(text) {
+  const matches = String(text || '').match(/https?:\/\/[^\s<>"')]+|www\.[^\s<>"')]+/gi) || [];
+  return matches.map(u => u.replace(/[.,;]+$/, ''));
+}
+/* Renders body text with links as non-navigating buttons (never anchors). */
+function phishBodyHtml(body) {
+  const urlPattern = /(https?:\/\/[^\s<>"')]+|www\.[^\s<>"')]+)/gi;
+  return String(body || '').split(/\n{2,}/).map(parpara => {
+    const inner = parpara.split(urlPattern).map(part => {
+      if (/^(https?:\/\/|www\.)/i.test(part)) {
+        const clean = part.replace(/[.,;]+$/, '');
+        const trailing = part.slice(clean.length);
+        return '<button type="button" class="phish-email-link" data-phish-url="' + escapeHtml(clean) + '">' + escapeHtml(clean) + '</button>' + escapeHtml(trailing);
+      }
+      return escapeHtml(part).replace(/\n/g, '<br />');
+    }).join('');
+    return '<p>' + inner + '</p>';
+  }).join('');
+}
+function phishLinkNotes(url, challenge) {
+  const notes = [];
+  const host = phishUrlHost(url);
+  const senderDomain = phishSenderDomain(challenge);
+  const registrable = host.replace(/^www\./, '');
+  if (/^http:\/\//i.test(url)) notes.push('This link uses unencrypted HTTP, not HTTPS — anything typed on such a page can be intercepted. Official services normally use HTTPS.');
+  if (senderDomain && registrable !== senderDomain && !registrable.endsWith('.' + senderDomain)) {
+    notes.push('The destination domain (' + host + ') is different from the sender domain (' + senderDomain + '). The message is asking you to act somewhere else — check whether this really is the organisation\'s official site.');
+  } else if (senderDomain) {
+    notes.push('The destination domain matches the sender domain. That is one reassuring sign, but it does not prove the message is genuine on its own.');
+  }
+  if (/[a-z0-9]-[a-z0-9]/.test(host) && registrable !== senderDomain) {
+    notes.push('The hyphenated, brand-like domain reads as a look-alike of a real service rather than the service\'s own domain.');
+  }
+  if (!/^(https?:\/\/|www\.)/i.test(url)) notes.push('This is a web address written in plain text.');
+  notes.push('Safest habit: do not follow emailed links for account actions — type the official address yourself or use the official app.');
+  return notes;
+}
+function phishAttachmentHtml(challenge) {
+  const att = challenge.attachment;
+  if (!att || !att.filename) {
+    return '<p class="phish-attachment-detail">No attachment is included with this fictional email. When a message does contain one, check the filename and extension before opening anything — unexpected attachments from unknown senders are a common malware route.</p>';
+  }
+  const filename = String(att.filename);
+  const ext = (filename.split('.').pop() || '').toLowerCase();
+  const risky = PHISH_RISKY_EXTENSIONS.indexOf(ext) !== -1;
+  return '<p class="phish-attachment-detail"><span class="phish-mono">' + escapeHtml(filename) + '</span> ' +
+    '<span class="phish-ext-badge' + (risky ? '' : ' is-safe') + '">.' + escapeHtml(ext) + '</span></p>' +
+    '<p class="phish-attachment-detail">' + (risky
+      ? 'Warning: the <span class="phish-mono">.' + escapeHtml(ext) + '</span> extension can execute code or open scripts when opened. Never open unexpected attachments — verify with the sender through a known channel first. (Simulated only: no file is provided or downloaded.)'
+      : 'This extension is commonly used for documents, but attachments can still carry malicious content. Only open files you were expecting, from a verified sender.') + '</p>';
+}
+function phishHeadersText(challenge, meta) {
+  const domain = phishSenderDomain(challenge) || 'unknown.example';
+  const idNum = challenge.id * 7 % 253 + 2;
+  return [
+    'Received: from mail.' + domain + ' (mail.' + domain + ' [203.0.113.' + idNum + '])',
+    '        by ' + (meta.to.split('@')[1] || 'example.com') + ' with ESMTP; ' + meta.date,
+    'Return-Path: <' + challenge.sender + '>',
+    'Message-ID: <phish-' + challenge.id + '.' + challenge.difficulty + '@' + domain + '>',
+    'X-Training-Client: CyberDome simulated header (fictional teaching data)',
+  ].join('\n');
+}
 
 function initPhishingGame() {
-  const container = document.getElementById('phishing-container');
-  const scoreEl = document.getElementById('phishing-score');
-  const progressText = document.getElementById('phishing-progress-text');
-  const progressBar = document.getElementById('phishing-progress-bar');
-  const resultCard = document.getElementById('phishing-result');
+  const $ = (id) => document.getElementById(id);
+  const introSection = $('phish-intro');
+  const levelSection = $('phish-level-select');
+  const gameSection = $('phishing-container');
+  const resultSection = $('phish-result');
+  if (!introSection || !gameSection) return;
 
-  if (!container) return;
+  const el = {
+    subject: $('phish-email-subject'), from: $('phish-email-from'), to: $('phish-email-to'),
+    date: $('phish-email-date'), body: $('phish-email-body'), emailAttachment: $('phish-email-attachment'),
+    senderDetails: $('phish-sender-details'), linkPrompt: $('phish-link-prompt'), linkResult: $('phish-link-result'),
+    attachmentResult: $('phish-attachment-result'), headersWrap: $('phish-headers-inspect'), headers: $('phish-headers'),
+    hintBtn: $('phish-hint-btn'), hintBtnLabel: $('phish-hint-btn-label'), hintContent: $('phish-hint-content'),
+    btnSuspicious: $('phish-btn-suspicious'), btnLegitimate: $('phish-btn-legitimate'),
+    feedback: $('phish-feedback'), prevBtn: $('phish-prev-btn'), nextBtn: $('phish-next-btn'),
+    resultsBtn: $('phish-results-btn'), restartBtn: $('phish-restart-btn'), changeLevelBtn: $('phish-change-level-btn'),
+    levelLabel: $('phish-level-label'), progressText: $('phishing-progress-text'),
+    answeredCount: $('phish-answered-count'), score: $('phishing-score'),
+    correctCount: $('phish-correct-count'), incorrectCount: $('phish-incorrect-count'),
+    accuracy: $('phish-accuracy'), levelBest: $('phish-level-best'),
+    progressTrack: $('phish-progress-track'), progressBar: $('phishing-progress-bar'),
+    panelChallenge: $('phish-panel-challenge'),
+  };
+  const decButtons = [el.btnSuspicious, el.btnLegitimate].filter(Boolean);
 
-  function render() {
-    const challenge = phishingChallenges[phishingIndex];
-    progressText.textContent = `Challenge ${phishingIndex + 1} of ${phishingChallenges.length}`;
-    progressBar.style.width = `${((phishingIndex) / phishingChallenges.length) * 100}%`;
-    scoreEl.textContent = phishingScore;
+  const state = { level: null, challenges: [], index: 0, answers: {}, hintsShown: {} };
 
-    container.innerHTML = `
-      <div class="difficulty-badge difficulty-${challenge.difficulty}">${challenge.difficulty} Level</div>
-      <div class="email-display">
-        <div class="email-header-grid">
-          <span class="email-label">From</span>
-          <span class="email-value">${escapeHtml(challenge.senderName)} &lt;${escapeHtml(challenge.sender)}&gt;</span>
-          <span class="email-label">Subject</span>
-          <span class="email-value">${escapeHtml(challenge.subject)}</span>
-        </div>
-        <div class="email-body">${escapeHtml(challenge.body)}</div>
-      </div>
-      <div class="options">
-        <button type="button" class="option-btn" data-ans="legitimate">Legitimate</button>
-        <button type="button" class="option-btn" data-ans="suspicious">Suspicious</button>
-      </div>
-      <div class="hint-bar">
-        <button type="button" class="hint-btn" id="phishing-hint-btn">Show Hint</button>
-        <div class="hint-content" id="phishing-hint-content">${escapeHtml(challenge.hint)}</div>
-      </div>
-      <div class="feedback" id="phishing-feedback"></div>
-      <div class="actions-row" style="display:flex; gap:0.75rem; justify-content:center;">
-        <button type="button" class="btn btn-primary" id="phishing-next" style="display:none;">Next Challenge</button>
-      </div>
-    `;
+  function showView(section) {
+    [introSection, levelSection, gameSection, resultSection].forEach(s => { if (s) s.classList.toggle('hidden', s !== section); });
+  }
+  function computeStats() {
+    const answered = Object.keys(state.answers).length;
+    let correct = 0, score = 0;
+    Object.keys(state.answers).forEach(k => {
+      const a = state.answers[k];
+      if (a.correct) { correct++; score += a.points; }
+    });
+    return {
+      answered, correct, incorrect: answered - correct, score,
+      accuracy: answered ? Math.round((correct / answered) * 100) : 0,
+      total: state.challenges.length,
+    };
+  }
+  function refreshBestDisplays() {
+    ['beginner', 'intermediate', 'advanced'].forEach(level => {
+      const node = $('phish-best-' + level);
+      if (node) {
+        const best = phishBestForLevel(level);
+        node.textContent = best > 0 ? 'Best score: ' + best + ' / 100' : 'No completed attempt yet';
+      }
+    });
+    const introBest = $('phish-intro-best');
+    if (introBest) {
+      const campaignBest = phishCampaignBest();
+      introBest.textContent = campaignBest > 0
+        ? 'Best campaign score: ' + campaignBest + ' / 300'
+        : 'Best campaign score: not completed yet — complete all three levels';
+    }
+    if (el.levelBest && state.level) el.levelBest.textContent = String(phishBestForLevel(state.level));
+  }
 
-    const hintBtn = document.getElementById('phishing-hint-btn');
-    const hintContent = document.getElementById('phishing-hint-content');
-    hintBtn.addEventListener('click', () => {
-      hintContent.classList.toggle('show');
-      hintBtn.textContent = hintContent.classList.contains('show') ? 'Hide Hint' : 'Show Hint';
+  function renderFeedback(challenge, record) {
+    const isCorrect = record.correct;
+    const correctLabel = challenge.answer === 'suspicious' ? 'Suspicious' : 'Legitimate';
+    el.feedback.className = 'phish-feedback ' + (isCorrect ? 'is-correct' : 'is-incorrect');
+    const signHeading = challenge.answer === 'suspicious' ? 'Warning signs identified' : 'What looks trustworthy here';
+    const signs = (challenge.answer === 'suspicious'
+      ? (challenge.warningSigns && challenge.warningSigns.length ? challenge.warningSigns : [phishExplanations[challenge.id] || 'Suspicious indicators are present in this message.'])
+      : (phishTrustSignals[challenge.id] || ['No major warning signs were found in this fictional message.']));
+    const icon = isCorrect
+      ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>'
+      : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>';
+    el.feedback.innerHTML =
+      '<h4 tabindex="-1" id="phish-feedback-heading">' + icon + (isCorrect ? 'Correct investigation' : 'Incorrect — review the evidence') + '</h4>' +
+      '<p><strong>Correct classification:</strong> ' + correctLabel + ' &middot; <span class="phish-feedback-points">+' + record.points + ' points</span></p>' +
+      '<h5>Explanation</h5><p>' + escapeHtml(phishExplanations[challenge.id] || '') + '</p>' +
+      '<h5>' + signHeading + '</h5><ul>' + signs.map(s => '<li>' + escapeHtml(s) + '</li>').join('') + '</ul>' +
+      '<p class="phish-safe-action"><strong>Recommended safe action:</strong> ' + escapeHtml(phishSafeActions[challenge.id] || '') + '</p>';
+  }
+
+  function renderChallenge() {
+    const challenge = state.challenges[state.index];
+    if (!challenge) return;
+    const meta = phishMeta[challenge.id] || { date: 'Date not recorded', to: 'recipient@example.com' };
+    const record = state.answers[state.index];
+    const stats = computeStats();
+    const senderDomain = phishSenderDomain(challenge);
+
+    el.levelLabel.textContent = state.level + ' level';
+    el.progressText.textContent = 'Challenge ' + (state.index + 1) + ' of ' + state.challenges.length;
+    el.panelChallenge.textContent = 'Challenge ' + (state.index + 1) + ' of ' + state.challenges.length;
+    el.answeredCount.textContent = stats.answered + ' of ' + stats.total + ' answered';
+    el.score.textContent = String(stats.score);
+    el.correctCount.textContent = String(stats.correct);
+    el.incorrectCount.textContent = String(stats.incorrect);
+    el.accuracy.textContent = stats.accuracy + '%';
+    const pctProgress = stats.total ? Math.round((stats.answered / stats.total) * 100) : 0;
+    el.progressBar.style.width = pctProgress + '%';
+    if (el.progressTrack) el.progressTrack.setAttribute('aria-valuenow', String(pctProgress));
+    refreshBestDisplays();
+
+    el.subject.textContent = challenge.subject;
+    el.from.innerHTML = escapeHtml(challenge.senderName) + ' &lt;<span class="phish-mono">' + escapeHtml(challenge.sender) + '</span>&gt;';
+    el.to.innerHTML = '<span class="phish-mono">' + escapeHtml(meta.to) + '</span>';
+    el.date.textContent = meta.date;
+    el.body.innerHTML = phishBodyHtml(challenge.body);
+
+    if (challenge.attachment && challenge.attachment.filename) {
+      el.emailAttachment.classList.remove('hidden');
+      el.emailAttachment.innerHTML = '<span class="phish-mono">' + escapeHtml(challenge.attachment.filename) + '</span> &middot; Attachment (simulated — select it in the panel to inspect)';
+    } else {
+      el.emailAttachment.classList.add('hidden');
+      el.emailAttachment.innerHTML = '';
+    }
+
+    el.senderDetails.innerHTML =
+      '<dt>Display name</dt><dd>' + escapeHtml(challenge.senderName) + '</dd>' +
+      '<dt>Actual address</dt><dd class="phish-mono">' + escapeHtml(challenge.sender) + '</dd>' +
+      '<dt>Sender domain</dt><dd class="phish-mono">' + escapeHtml(senderDomain) + '</dd>' +
+      '<dt>Recipient</dt><dd class="phish-mono">' + escapeHtml(meta.to) + '</dd>';
+
+    el.linkPrompt.textContent = phishExtractUrls(challenge.body).length
+      ? 'Select a link in the email to inspect its fictional destination safely. The link will not take you anywhere.'
+      : 'This email contains no clickable link. Check the sender, wording and request instead.';
+    el.linkResult.classList.add('hidden');
+    el.linkResult.innerHTML = '';
+
+    el.attachmentResult.innerHTML = phishAttachmentHtml(challenge);
+
+    if (challenge.difficulty === 'advanced') {
+      el.headersWrap.classList.remove('hidden');
+      el.headers.textContent = phishHeadersText(challenge, meta);
+    } else {
+      el.headersWrap.classList.add('hidden');
+    }
+
+    const hintShown = !!state.hintsShown[state.index];
+    el.hintContent.innerHTML = '<strong>Hint:</strong> ' + escapeHtml(challenge.hint);
+    el.hintContent.classList.toggle('hidden', !hintShown);
+    el.hintBtn.setAttribute('aria-expanded', hintShown ? 'true' : 'false');
+    el.hintBtnLabel.textContent = hintShown ? 'Hide hint' : 'Show hint';
+
+    decButtons.forEach(btn => {
+      btn.classList.remove('is-correct', 'is-wrong');
+      if (record) {
+        btn.disabled = true;
+        if (btn.dataset.ans === challenge.answer) btn.classList.add('is-correct');
+        if (btn.dataset.ans === record.selected && record.selected !== challenge.answer) btn.classList.add('is-wrong');
+      } else {
+        btn.disabled = false;
+      }
     });
 
-    const feedback = document.getElementById('phishing-feedback');
-    const buttons = container.querySelectorAll('.option-btn');
-    const nextBtn = document.getElementById('phishing-next');
+    if (record) {
+      renderFeedback(challenge, record);
+      el.feedback.classList.remove('hidden');
+    } else {
+      el.feedback.classList.add('hidden');
+      el.feedback.innerHTML = '';
+    }
 
-    buttons.forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (phishingAnswered) return;
-        phishingAnswered = true;
-        const selected = btn.dataset.ans;
-        const correct = challenge.answer;
+    el.prevBtn.disabled = state.index === 0;
+    el.nextBtn.disabled = state.index >= state.challenges.length - 1;
+    const allAnswered = stats.answered === stats.total && stats.total > 0;
+    el.resultsBtn.classList.toggle('hidden', !allAnswered);
+  }
 
-        buttons.forEach(b => {
-          b.disabled = true;
-          if (b.dataset.ans === correct) b.classList.add('correct');
-          if (b.dataset.ans === selected && selected !== correct) b.classList.add('wrong');
-          if (b.dataset.ans === selected && selected === correct) b.classList.add('correct');
-        });
+  function submitAnswer(selected) {
+    if (state.answers[state.index]) return; /* one scored attempt per challenge – review never re-scores */
+    const challenge = state.challenges[state.index];
+    const correct = selected === challenge.answer;
+    state.answers[state.index] = { selected: selected, correct: correct, points: correct ? PHISH_POINTS_PER_CORRECT : 0 };
+    renderChallenge();
+    const heading = $('phish-feedback-heading');
+    if (heading) heading.focus();
+  }
 
-        feedback.className = `feedback ${selected === correct ? 'correct' : 'wrong'}`;
-        feedback.innerHTML = `
-          <h5>${selected === correct ? 'Correct!' : 'Incorrect'}</h5>
-          <p>${escapeHtml(challenge.answer === 'suspicious' ? 'This is a suspicious phishing email.' : 'This is a legitimate email.')}</p>
-          <div class="warning-signs">
-            <h6>Warning Signs:</h6>
-            <ul>${challenge.warningSigns.map(s => `<li>${escapeHtml(s)}</li>`).join('') || '<li>No major warning signs found.</li>'}</ul>
-          </div>
-        `;
+  function saveLevelProgress() {
+    const stats = computeStats();
+    if (!state.level || !stats.total || stats.answered !== stats.total) return;
+    const latest = phishLatestAttempts();
+    latest[state.level] = { score: stats.score, correct: stats.correct, incorrect: stats.incorrect, total: stats.total, accuracy: stats.accuracy };
+    phishStorageSet(PHISH_LEVELS_KEY, JSON.stringify(latest));
+    const prevBest = phishBestForLevel(state.level);
+    if (stats.score > prevBest) phishStorageSet('cd_practical_phishing_best_' + state.level, String(stats.score));
+    const levels = ['beginner', 'intermediate', 'advanced'];
+    if (levels.every(l => latest[l])) {
+      const campaignTotal = levels.reduce((sum, l) => sum + latest[l].score, 0);
+      if (campaignTotal > phishCampaignBest()) phishStorageSet(PHISH_BEST_KEY, String(campaignTotal));
+    }
+  }
 
-        if (selected === correct) {
-          phishingScore += challenge.difficulty === 'beginner' ? 10 : challenge.difficulty === 'intermediate' ? 15 : 20;
-          scoreEl.textContent = phishingScore;
-        }
+  function showResults() {
+    saveLevelProgress();
+    const stats = computeStats();
+    const panelTitle = state.level ? state.level.charAt(0).toUpperCase() + state.level.slice(1) : '';
+    $('phish-result-level').textContent = panelTitle + ' level completed';
+    $('phish-final-score').textContent = String(stats.score);
+    $('phish-result-correct').textContent = stats.correct + ' of ' + stats.total;
+    $('phish-result-incorrect').textContent = String(stats.incorrect);
+    $('phish-result-accuracy').textContent = stats.accuracy + '%';
+    $('phish-result-best').textContent = phishBestForLevel(state.level) + ' / 100';
+    $('phish-performance').textContent = phishPerformanceLabel(stats.accuracy);
+    $('phish-lessons-list').innerHTML = (phishLevelLessons[state.level] || []).map(l => '<li>' + escapeHtml(l) + '</li>').join('');
 
-        if (phishingIndex < phishingChallenges.length - 1) {
-          nextBtn.style.display = 'inline-flex';
-          nextBtn.disabled = false;
-        } else {
-          showPhishingResult();
-        }
+    const latest = phishLatestAttempts();
+    const levels = ['beginner', 'intermediate', 'advanced'];
+    const campaign = $('phish-campaign');
+    if (levels.every(l => latest[l])) {
+      const totalScore = levels.reduce((s, l) => s + latest[l].score, 0);
+      const totalCorrect = levels.reduce((s, l) => s + latest[l].correct, 0);
+      const overallPct = Math.round((totalCorrect / 15) * 100);
+      $('phish-campaign-score').textContent = String(totalScore);
+      $('phish-campaign-title').textContent = 'Final title: ' + phishPerformanceLabel(overallPct);
+      $('phish-campaign-accuracy').textContent = overallPct + '%';
+      levels.forEach(l => {
+        const node = $('phish-campaign-' + l);
+        if (node) node.textContent = latest[l].score + ' / 100 (' + latest[l].accuracy + '%)';
       });
-    });
-
-    nextBtn.addEventListener('click', () => {
-      phishingAnswered = false;
-      phishingIndex++;
-      render();
-    });
+      $('phish-campaign-best').textContent = phishCampaignBest() + ' / 300';
+      campaign.classList.remove('hidden');
+    } else {
+      campaign.classList.add('hidden');
+    }
+    refreshBestDisplays();
+    showView(resultSection);
   }
 
-  function showPhishingResult() {
-    container.style.display = 'none';
-    document.getElementById('phishing-next').style.display = 'none';
-    resultCard.style.display = 'block';
-    document.getElementById('phishing-final-score').textContent = phishingScore;
-    const max = phishingChallenges.length * 20;
-    const pct = Math.round((phishingScore / max) * 100);
-    document.getElementById('phishing-percent').textContent = pct;
-    document.getElementById('phishing-performance').textContent = getPerformance(pct);
-
-    try {
-      const prev = parseInt(localStorage.getItem('cd_practical_phishing_best') || '0', 10);
-      if (phishingScore > prev) localStorage.setItem('cd_practical_phishing_best', phishingScore);
-    } catch (e) { /* ignore */ }
+  function startLevel(level) {
+    state.level = level;
+    state.challenges = phishingChallenges.filter(c => c.difficulty === level); /* original order preserved */
+    state.index = 0;
+    state.answers = {};
+    state.hintsShown = {};
+    if (!state.challenges.length) return;
+    showView(gameSection);
+    renderChallenge();
   }
 
-  document.getElementById('phishing-restart').addEventListener('click', () => {
-    phishingIndex = 0;
-    phishingScore = 0;
-    phishingAnswered = false;
-    container.style.display = 'block';
-    resultCard.style.display = 'none';
-    render();
+  /* --- Event wiring (bound once) --- */
+  $('phish-start-btn').addEventListener('click', () => { refreshBestDisplays(); showView(levelSection); });
+  const backIntro = $('phish-back-intro');
+  if (backIntro) backIntro.addEventListener('click', () => showView(introSection));
+  document.querySelectorAll('[data-phish-level]').forEach(btn => {
+    btn.addEventListener('click', () => startLevel(btn.dataset.phishLevel));
+  });
+  decButtons.forEach(btn => btn.addEventListener('click', () => submitAnswer(btn.dataset.ans)));
+
+  el.hintBtn.addEventListener('click', () => {
+    const shown = !state.hintsShown[state.index];
+    state.hintsShown[state.index] = shown;
+    el.hintContent.classList.toggle('hidden', !shown);
+    el.hintBtn.setAttribute('aria-expanded', shown ? 'true' : 'false');
+    el.hintBtnLabel.textContent = shown ? 'Hide hint' : 'Show hint';
   });
 
-  render();
+  el.body.addEventListener('click', (event) => {
+    const linkBtn = event.target.closest('[data-phish-url]');
+    if (!linkBtn) return;
+    const challenge = state.challenges[state.index];
+    const url = linkBtn.dataset.phishUrl;
+    document.querySelectorAll('.phish-email-link.is-inspected').forEach(b => b.classList.remove('is-inspected'));
+    linkBtn.classList.add('is-inspected');
+    el.linkPrompt.textContent = 'Inspection result for the selected link:';
+    el.linkResult.innerHTML =
+      '<h5><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg> Link inspection</h5>' +
+      '<dl><dt>Destination</dt><dd class="phish-mono">' + escapeHtml(url) + '</dd>' +
+      '<dt>Domain</dt><dd class="phish-mono">' + escapeHtml(phishUrlHost(url)) + '</dd>' +
+      '<dt>Addressed to</dt><dd class="phish-mono">' + escapeHtml(challenge.sender) + ' (sender)</dd></dl>' +
+      '<ul>' + phishLinkNotes(url, challenge).map(n => '<li>' + escapeHtml(n) + '</li>').join('') + '</ul>' +
+      '<p>This training link is inert: selecting it only shows this inspection. It never opens the destination.</p>';
+    el.linkResult.classList.remove('hidden');
+  });
+
+  el.prevBtn.addEventListener('click', () => { if (state.index > 0) { state.index--; renderChallenge(); } });
+  el.nextBtn.addEventListener('click', () => {
+    if (state.index < state.challenges.length - 1) { state.index++; renderChallenge(); }
+  });
+  el.resultsBtn.addEventListener('click', showResults);
+  el.restartBtn.addEventListener('click', () => startLevel(state.level));
+  el.changeLevelBtn.addEventListener('click', () => { refreshBestDisplays(); showView(levelSection); });
+
+  $('phish-review-btn').addEventListener('click', () => { state.index = 0; showView(gameSection); renderChallenge(); });
+  $('phish-retry-btn').addEventListener('click', () => startLevel(state.level));
+  $('phish-result-levels-btn').addEventListener('click', () => { refreshBestDisplays(); showView(levelSection); });
+
+  refreshBestDisplays();
+  showView(introSection);
 }
 
 /* ------------------------------------------------------------------ */
@@ -725,7 +1090,7 @@ let pwdChallengeComplete = false;
 
 function initPasswordGame() {
   const container = document.getElementById('password-container');
-  const scoreEl = document.getElementById('password-score');
+  const scoreEl = document.getElementById('pwd-score'); /* matches password-game.html id (was 'password-score', which threw on submit) */
   const resultCard = document.getElementById('password-result');
   const input = document.getElementById('password-input');
   const strengthFill = document.getElementById('strength-fill');
