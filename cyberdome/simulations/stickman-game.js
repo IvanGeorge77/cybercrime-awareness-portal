@@ -4,12 +4,12 @@
   const scene = document.querySelector('#scene');
   const stages = ['Introduction', 'Password', 'Two-step verification', 'New email', 'Investigation',
     'Scene 9 · WhatsApp', 'Scene 10 · Video call', 'Scene 11 · Online blackmail', 'Scene 12 · Digital arrest',
-    'Scene 13 · Wedding cards'];
+    'Scene 13 · Wedding cards', 'Scene 14 · KYC message', 'Scene 15 · Courier call'];
   document.querySelector('.track').innerHTML = '<i></i>'.repeat(stages.length);
   // Award each safe outcome once. Longer checks and multi-step decisions earn more.
   const awards = {
     password: 20, verification: 10, report: 30, whatsapp: 35,
-    decline: 10, inspectedDecline: 5, safety: 35, arrest: 30, wedding: 25
+    decline: 10, inspectedDecline: 5, safety: 35, arrest: 30, wedding: 25, kyc: 25, courier: 25
   };
   const maximum = Object.values(awards).reduce((sum, points) => sum + points, 0);
   document.querySelector('#maximum').textContent = maximum;
@@ -102,13 +102,54 @@
     find('.speech').innerHTML = bubble(message);
   }
 
-  const clueHelp = '<div class="finding" role="status">Tap any item to see what it means.</div>';
+  function clueItem(title, index, className = '', attributes = '') {
+    return `<div class="clue-item" ${index ? 'hidden' : ''}>
+      <button type="button" class="clue ${className}" ${attributes}
+        aria-expanded="false" aria-controls="clue-detail-${index}" data-number="${index + 1}">
+        <span>${index + 1}</span>${title}</button>
+      <div class="finding" id="clue-detail-${index}" role="status" hidden></div>
+    </div>`;
+  }
 
-  function explainClue(button, text) {
-    find('.clue[aria-current]')?.removeAttribute('aria-current');
+  function revealReviewedClues(reviewed) {
+    const last = reviewed.size ? Math.max(...reviewed) + 1 : 0;
+    scene.querySelectorAll('.clue-item').forEach((item, index) => {
+      item.hidden = index > last;
+    });
+  }
+
+  function guideNextClue() {
+    scene.querySelectorAll('.clue.guided').forEach(button => button.classList.remove('guided'));
+    const nextClue = [...scene.querySelectorAll('.clue-item:not([hidden]) .clue')]
+      .find(button => !button.classList.contains('met')
+        && !button.hasAttribute('aria-current') && !button.dataset.opened);
+    nextClue?.classList.add('guided');
+  }
+
+  function explainClue(button, text, markCompleted = true) {
+    const previous = find('.clue[aria-current]');
+    if (previous) {
+      previous.removeAttribute('aria-current');
+      previous.setAttribute('aria-expanded', 'false');
+      previous.closest('.clue-item').querySelector('.finding').hidden = true;
+      if (markCompleted) {
+        previous.classList.add('met');
+        previous.firstElementChild.textContent = '✓';
+      }
+    }
     button.setAttribute('aria-current', 'true');
-    const finding = find('.finding');
+    button.setAttribute('aria-expanded', 'true');
+    button.dataset.opened = 'true';
+    if (markCompleted) {
+      button.classList.remove('met');
+      button.firstElementChild.textContent = button.dataset.number;
+    }
+    const finding = button.closest('.clue-item').querySelector('.finding');
     finding.textContent = t(text);
+    finding.hidden = false;
+    const following = button.closest('.clue-item').nextElementSibling;
+    if (following?.classList.contains('clue-item')) following.hidden = false;
+    guideNextClue();
     finding.scrollIntoView({ block: 'nearest' });
   }
 
@@ -189,14 +230,13 @@
         <div id="strength" role="status"></div>
         <button id="submit">Submit</button>`,
       note: `<h2>Password checks</h2>
-        <div class="clues">${rules.map(([text]) =>
-          `<button class="clue"><span></span>${text}</button>`).join('')}</div>
-        ${clueHelp}`
+        <div class="clues">${rules.map(([text], i) => clueItem(text, i)).join('')}</div>`
     });
     const field = find('#password');
+    scene.querySelectorAll('.clue-item').forEach(item => { item.hidden = false; });
     const items = scene.querySelectorAll('.clue');
     items.forEach((button, i) => {
-      button.onclick = () => explainClue(button, rules[i][2]);
+      button.onclick = () => explainClue(button, rules[i][2], false);
     });
     let attempted = false;
 
@@ -207,11 +247,12 @@
         if (met) count++;
         items[i].classList.toggle('met', met);
         items[i].classList.toggle('missing', attempted && !met);
-        items[i].firstChild.textContent = met ? '✓' : attempted ? '×' : '';
+        items[i].firstElementChild.textContent = met ? '✓' : attempted ? '×' : '';
       });
       const level = !field.value ? 'Strength' : count === 6 ? 'Strong' : count >= 4 ? 'Fair' : 'Weak';
       find('meter').value = count;
       find('#strength').textContent = t('{0} · {1} of 6 checks passed', t(level), count);
+      guideNextClue();
       return count === rules.length;
     }
 
@@ -373,6 +414,8 @@
     });
   }
 
+  // Display only. Never navigate to the SMS address or send account data.
+  const kycLink = 'https://yonoretail.sbii.bank.in/accounts/kyc/kyc-entry?srcChn=RINBB';
   // Only the current scene's practice link can be scored. The weights illustrate the story clues.
   function parsePracticeLink(text, link) {
     if (text.trim() !== link) return null;
@@ -389,6 +432,9 @@
       if (host !== 'accounts.google.com') reasons.push([60, 'The card website asks for your Gmail password.']);
       if (url.pathname === '/preview') reasons.push([20, 'You expected a card but got a sign-in form.']);
       reasons.push([15, 'Neither of you recognised the sender’s number.']);
+    } else if (link === kycLink) {
+      if (host.endsWith('.sbii.bank.in')) reasons.push([65, 'The address says sbii with an extra i.']);
+      reasons.push([30, 'The SMS threatens to block your account today.']);
     } else return null;
     const safety = Math.max(0, 100 - reasons.reduce((sum, [points]) => sum + points, 0));
     return { host, reasons, safety };
@@ -414,23 +460,25 @@
         screen: email,
         note: `<h2>Check the email</h2>
           <div class="clues">${clues.map(([title, part], i) =>
-            `<button class="clue ${part === 'wall' ? 'wall-contact' : ''}"><span>${i + 1}</span>${title}</button>`).join('')}</div>
-          ${clueHelp}
-          <div class="choices">
+            clueItem(title, i, part === 'wall' ? 'wall-contact' : '')).join('')}</div>
+          <div class="choices" hidden>
             <button id="click" disabled>Click link</button>
             <button id="report" disabled>Reject and report</button>
           </div>`
       });
       const buttons = scene.querySelectorAll('.clue');
+      revealReviewedClues(seen);
       function update() {
         seen.forEach(i => {
           buttons[i].classList.add('met');
-          buttons[i].firstChild.textContent = '✓';
+          buttons[i].firstElementChild.textContent = '✓';
         });
         if (seen.size === clues.length) {
+          find('.choices').hidden = false;
           find('#click').disabled = find('#report').disabled = false;
           react('hold', 'The offer looks fake. What should I do?');
         }
+        guideNextClue();
       }
       buttons.forEach((button, i) => {
         button.onclick = () => {
@@ -445,9 +493,9 @@
       });
       if (result) {
         seen.add(wallIndex);
-        explainWall(buttons[wallIndex], result);
       }
       update();
+      if (result) explainWall(buttons[wallIndex], result);
       find('#click').onclick = () => warning(true);
       find('#report').onclick = () => {
         if (seen.size === clues.length) success('report');
@@ -630,21 +678,22 @@
         screen: chat,
         note: `<h2>Before sending money</h2>
           <div class="clues">${moneyClues.map(([title, part], i) =>
-            `<button class="clue" data-check="${part}"><span>${i + 1}</span>${title}</button>`).join('')}</div>
-          ${clueHelp}
+            clueItem(title, i, '', `data-check="${part}"`)).join('')}</div>
           <button id="decide" disabled>Make a decision</button>`
       });
       const buttons = [...scene.querySelectorAll('.clue')];
+      revealReviewedClues(checked);
       const decide = find('#decide');
       function update() {
         buttons.forEach((button, i) => {
           if (checked.has(i)) {
             button.classList.add('met');
-            button.firstChild.textContent = '✓';
+            button.firstElementChild.textContent = '✓';
           }
         });
         decide.disabled = !ready();
         decide.textContent = ready() ? t('Make a decision') : t('{0} of 6 checks complete', checked.size);
+        guideNextClue();
       }
       function select(i) {
         const [, part, explanation] = moneyClues[i];
@@ -760,12 +809,12 @@
     ['Report the crime', 'In India, you can report the threats at cybercrime.gov.in. Ask a trusted adult to help. This game sends no report.']
   ];
 
-  function reviewConditions(stage, title, items, screen, finish, cyberWall) {
-    const [layout, prompt, takeaway] = {
-      7: ['video-phone', 'What should I check first?', 'I don’t know her. I can say no.'],
+  function reviewConditions(stage, title, items, screen, finish, cyberWall, settings) {
+    const [layout, prompt, takeaway, action = 'Choose a response'] = settings || {
+      7: ['video-phone', 'What should I check first?', 'I don’t know her. I can say no.', 'Return to call'],
       8: ['threat', 'Who can help me?', 'This isn’t my fault. I can ask for help.'],
       9: ['arrest-review', 'Was he really a police officer?', 'He was pretending! Where can I report him?'],
-      10: ['wedding-review', 'Why ask for my email password?', 'This page is fake. I’ll go back.']
+      10: ['wedding-review', 'Why ask for my email password?', 'This page is fake. I’ll go back.', 'Go back to WhatsApp']
     }[stage];
     const checked = new Set();
     const labels = items.map(([text]) => text);
@@ -778,24 +827,25 @@
         screen,
         note: `<h2>${title}</h2>
           <div class="clues">${labels.map((text, i) =>
-            `<button class="clue${i === wallIndex ? ' wall-contact' : ''}"><span>${i + 1}</span>${text}</button>`).join('')}</div>
-          ${clueHelp}
+            clueItem(text, i, i === wallIndex ? 'wall-contact' : '')).join('')}</div>
           <button class="review-done" disabled></button>`
       });
       const done = find('.review-done');
       const buttons = scene.querySelectorAll('.clue');
+      revealReviewedClues(checked);
       function update() {
         checked.forEach(i => {
           buttons[i].classList.add('met');
-          buttons[i].firstChild.textContent = '✓';
+          buttons[i].firstElementChild.textContent = '✓';
         });
         if (checked.size === labels.length) {
           done.disabled = false;
-          done.textContent = t(stage === 7 ? 'Return to call' : stage === 10 ? 'Go back to WhatsApp' : 'Choose a response');
+          done.textContent = t(action);
           react('hold', takeaway);
         } else {
           done.textContent = t('{0} of {1} reviewed', checked.size, labels.length);
         }
+        guideNextClue();
       }
       buttons.forEach((button, index) => {
         button.onclick = () => {
@@ -884,7 +934,35 @@
     function accept() {
       show(7, 'video-phone connecting', 'hold tapping shocked', 'Could she be recording me?', {
         screen: `<div class="connecting-label">Connecting…</div>
-          <div class="live-view">${caller}
+          <div class="live-view">
+            <small>Video call</small>
+            <div class="call-video" role="img" aria-label="A blurred adult figure moving on the video call">
+              <svg class="call-figure" viewBox="0 0 280 210" aria-hidden="true">
+                <defs>
+                  <linearGradient id="caller-light" x2="1" y2=".4">
+                    <stop stop-color="#ffcfaa"/><stop offset=".56" stop-color="#e69778"/>
+                    <stop offset="1" stop-color="#a85258"/>
+                  </linearGradient>
+                </defs>
+                <path fill="#302036" d="M81 159Q59 133 79 78C84 53 78 9 125 6Q179 0 181 65Q182 88 197 118L173 183Z"/>
+                <path fill="url(#caller-light)" d="M114 78L112 101C107 118 66 109 57 134L39 218H78L83 169L92 221H169L177 165L190 201L214 182L199 135C192 111 155 117 147 101L146 78Z"/>
+                <path fill="#a34d4a" opacity=".55" d="M113 85L147 81L147 97L117 111L112 102Z"/>
+                <g class="caller-face">
+                  <path fill="url(#caller-light)" d="M94 44Q104 10 148 24Q174 37 163 71Q158 92 134 99Q107 97 99 73Z"/>
+                  <path fill="#392438" d="M87 66Q78 3 131 9Q181 7 174 73Q160 54 142 32Q131 51 97 59L91 112Z"/>
+                  <path stroke="#602f36" stroke-width="4" fill="none" d="M106 63Q114 60 120 63M140 62Q148 59 154 62"/>
+                  <path fill="#9b4050" d="M122 83Q132 81 143 82Q133 91 122 83"/>
+                </g>
+                <path fill="#392438" d="M83 68Q102 72 96 115Q88 141 112 164Q72 155 75 123Z"/>
+                <g class="caller-wave" fill="url(#caller-light)">
+                  <path d="M185 180Q182 205 206 202Q222 198 225 164L233 103L213 101Z"/>
+                  <path d="M213 109L199 87Q196 79 202 81L211 89L207 62Q207 54 213 58L219 78L220 53Q223 46 226 54L226 78L232 57Q236 52 238 60L234 81L243 69Q250 65 248 74L232 110Z"/>
+                </g>
+              </svg>
+              <div class="privacy-veil" aria-hidden="true"></div>
+              <b class="blur-label">Blurred for privacy</b>
+            </div>
+            <h1>Mira</h1><p>Unknown contact</p>
             <div class="capture">Someone could record this call</div>
             <small>The game doesn’t use your camera or microphone.</small>
           </div>`
@@ -1165,7 +1243,7 @@
             </div>
           </div>`,
         // On tablets, Continue can appear under the previous button during a double-click.
-        after: event => { if (event.detail < 2) results(); }
+        after: event => { if (event.detail < 2) kycMessage(); }
       });
     }
 
@@ -1181,6 +1259,222 @@
       });
       find('.next').innerHTML = `<svg viewBox="0 0 28 28" aria-hidden="true">
         <path d="M4 11A10.5 10.5 0 1 1 6 21M4 4V11H11"/></svg>${t('Retry')}`;
+    }
+  }
+
+  function kycMessage() {
+    const address = '<div class="preview-address">yonoretail.sbii.bank.in</div>';
+    show(11, 'kyc-sms', 'hold confused', 'SBI? Will they really block my account today?', {
+      screen: `<div class="kyc-sender">${icon('envelope')}<b>SBI · SMS</b></div>
+        <div class="kyc-message">
+          <p>Dear customer, your SBI bank account will be blocked today due to incomplete KYC. Update immediately via this link or call 98XXXXXXXX.</p>
+          <button id="kyc-link">${kycLink}</button>
+        </div>
+        <small>Tap the link to see what happens in the game. In real life, open your bank app yourself.</small>`
+    });
+    find('#kyc-link').onclick = openPage;
+
+    function openPage() {
+      const fields = [['Account number', '•••• 4821'], ['Banking password', '••••••••'], ['OTP', '••••••']];
+      show(11, 'card-login kyc-form', 'hold confused', 'Why do they want my password and OTP?', {
+        screen: `${address}<h1>Update KYC</h1>
+          <small>Tap to fill with game details.</small>
+          ${fields.map(([label]) => `<button class="game-field"><b>${label}</b><span>Tap to fill</span></button>`).join('')}
+          <button id="kyc-submit" disabled>Submit details</button>
+          <button id="inspect-kyc">Inspect page</button>`
+      });
+      const buttons = [...scene.querySelectorAll('.game-field')];
+      const submit = find('#kyc-submit');
+      buttons.forEach((button, i) => {
+        button.onclick = () => {
+          button.lastElementChild.textContent = fields[i][1];
+          button.disabled = true;
+          submit.disabled = !buttons.every(field => field.disabled);
+          if (!submit.disabled) react('hold confused', 'Wait… should I check before sending?');
+        };
+      });
+      find('#inspect-kyc').onclick = inspectKyc;
+      submit.onclick = lostMoney;
+    }
+
+    function inspectKyc() {
+      const checks = [
+        ['What is KYC?', 'KYC is how a bank checks who you are. A scammer can use the bank’s name to fool you.'],
+        ['Why the hurry?', '“Blocked today” is meant to scare you. Don’t call the number in the SMS.'],
+        ['Is the spelling right?', 'Look closely. SBI is written as sbii with an extra i. A familiar-looking address can be fake.'],
+        ['Why ask for an OTP?', 'An OTP can approve a payment. Never enter your password or OTP on a page from an SMS.']
+      ];
+      const wall = createWallCheck(11, kycLink, 'From the KYC message', 'Close this page. Check with your bank directly.');
+      reviewConditions(11, 'Check the KYC message', checks,
+        `${address}<h1>Update KYC</h1><ul class="call-notes">
+          <li>SBI · SMS</li><li>Account blocked today?</li>
+          <li>yonoretail.sb<mark>ii</mark>.bank.in</li><li>Banking password + OTP</li></ul>`,
+        safe, wall, ['wedding-review', 'Is this really my bank?', 'That extra i! I’ll close this page.', 'Close the fake page']);
+    }
+
+    function safe() {
+      earned.add('kyc');
+      show(11, 'success', 'happy', 'I’ll check with my bank directly.', {
+        screen: `${icon('shield')}<h1>Fake page closed!</h1>
+          <p>You closed the page without sending any details. Open the official YONO app yourself or visit your branch to check your KYC.</p>
+          <strong>${t('+{0} points', awards.kyc)}</strong>`,
+        after: courierCall
+      });
+    }
+
+    function lostMoney() {
+      show(11, 'danger card-exposed', 'scared', '₹5,000 gone! What do I do now?', {
+        screen: `${hacker}<h1>−₹5,000</h1>
+          <p>The scammer used the bank details and OTP to take money from the stickman’s account.</p>
+          <strong>Only in the game. No real money moved.</strong>
+          <p>Call your bank and 1930 immediately. Ask someone you trust to stay with you.</p>`,
+        after: recovery
+      });
+      find('.next').textContent = t('What can I do now?');
+    }
+
+    function recovery() {
+      const steps = [
+        ['Call the bank now', 'Use the number on your bank card. Report the payment, ask the bank to block access and get a complaint number.'],
+        ['Call 1930 right away', 'In India, call 1930 immediately. Tell them the amount, time and transaction ID. Keep the complaint number. Don’t wait to collect every screenshot.'],
+        ['Save the evidence', 'Keep the SMS, sender number, screenshots and bank alert. Save the transaction ID. Never share passwords, PINs or OTPs.'],
+        ['Report to cyber police', 'Use your complaint number to complete the report at cybercrime.gov.in within 24 hours. Take the evidence to your local cyber police station for help.'],
+        ['Protect your account', 'Change your banking password through the official app. Check for other payments. Don’t pay anyone who promises to get your money back.'],
+        ['Talk to someone', 'You don’t have to face this alone. Tell a friend or family member what happened. Ask them to help you make the calls.']
+      ];
+      reviewConditions(11, 'What to do now', steps,
+        `<h1>Bank alert</h1><div class="kyc-debit">−₹5,000</div>
+          <p>Account ••4821 · 10:42 AM</p><b>Transaction ID · GAME4821</b>
+          <p>Call the bank and 1930 now.</p><b>cybercrime.gov.in</b>
+          <small>This game makes no calls or reports.</small>`,
+        courierCall, null, ['wedding-review', 'I’m scared. Can someone help me?', 'I can ask for help and report it.', 'Continue']);
+    }
+  }
+
+  function courierCall() {
+    // Only masked text appears in the story. No phone links or device actions.
+    const codes = '<b class="courier-codes">*401*98XXXXXXXX<br>*21*98XXXXXXXX</b>';
+    const caller = `<svg class="actor red-caller" viewBox="0 0 300 370" aria-hidden="true">
+      <path stroke-width="2" opacity=".6" d="M38 346Q155 338 265 346M75 352H235M112 358H179"/>
+      <path d="M151 135L149 232Q126 263 95 337L79 338M149 232Q180 265 199 337L215 338"/>
+      <path d="M150 166Q88 221 69 117M151 166Q219 225 226 176"/>
+      <path fill="currentColor" stroke-width="3" d="M159 136Q199 152 264 119L250 138L280 148Q217 169 159 148Z"/>
+      <path fill="#210f28" d="M83 107Q92 38 147 16Q206 35 222 108Q157 174 83 107Z"/>
+      <path fill="#0b0d23" d="M97 109Q111 65 148 57Q188 60 207 111Q151 178 97 109Z"/>
+      <path fill="currentColor" stroke="none" d="M115 83L144 95Q123 112 115 83M187 83L158 95Q179 112 187 83"/>
+      <path stroke-width="4" d="M135 113Q151 127 169 109"/>
+      <path stroke-width="4" fill="currentColor" d="M118 133Q152 150 182 132L184 149Q151 163 117 149Z"/>
+      <g transform="rotate(-18 76 100)" stroke-width="4">
+        <rect x="59" y="66" width="34" height="65" rx="6" fill="#16152b"/>
+        <circle cx="69" cy="76" r="2"/><path d="M24 93H40M29 70L42 78M28 114L42 107"/>
+      </g>
+      <g transform="rotate(9 223 175)" stroke-width="4" fill="#391a30">
+        <rect x="191" y="150" width="68" height="53" rx="3"/><path d="M216 151V172L225 166L234 172V151M200 192H215"/>
+      </g>
+    </svg>`;
+    const lines = [
+      ['A parcel for me?', 'Hello, sir! Flipkart delivery. I have your cash-on-delivery order.'],
+      ['But I didn’t order anything!', 'I’ll come this afternoon. Can you give me your full address?'],
+      ['A code to cancel a parcel?', 'No problem, sir. I’ll cancel it. Just dial one of these codes to confirm.']
+    ];
+    show(12, 'dialing', 'hold', 'Who’s calling me?', {
+      screen: `<div class="portrait">?</div><h1>Unknown caller</h1><div class="ring">Incoming call…</div>
+        <button id="answer-courier">Answer call</button>`
+    });
+    find('#answer-courier').onclick = () => talk(0);
+
+    function talk(i) {
+      const [reply, request] = lines[i];
+      const last = i === lines.length - 1;
+      scene.className = 'courier-split';
+      scene.innerHTML = `
+        <div class="courier-side hold confused">
+          <div class="speech">${bubble(reply)}</div>${document.querySelector('#actor').innerHTML}
+          <b>You</b>
+        </div>
+        <div class="courier-side scammer">
+          <div class="speech">${bubble(request)}</div>${caller}
+          <b>Fake courier</b>
+        </div>
+        <div class="courier-controls">
+          ${last ? codes : '<div class="sound" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>'}
+          ${next}
+        </div>`;
+      translateTemplate(scene);
+      const button = find('.next');
+      if (last) button.textContent = t('End call');
+      button.onclick = () => last ? decide() : talk(i + 1);
+      scene.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
+
+    function decide() {
+      show(12, 'courier-choice', 'hold confused', 'Should I dial the code he gave me?', {
+        screen: `<b class="ended">Call ended</b><h1>Cancel delivery?</h1>${codes}
+          <small>Game only. Never try these codes on your phone.</small>
+          <button id="dial-courier">Dial the code</button>
+          <button id="check-orders">Check my Flipkart orders</button>`
+      });
+      find('#check-orders').onclick = () => {
+        earned.add('courier');
+        show(12, 'success', 'happy', 'No order. Nothing to cancel!', {
+          screen: `${icon('shield')}<h1>My orders</h1><b>No deliveries due</b>
+            <p>You checked the app yourself. You kept your address private and didn’t dial the code.</p>
+            <strong>${t('+{0} points', awards.courier)}</strong>`,
+          after: () => explain(false)
+        });
+      };
+      find('#dial-courier').onclick = forwardedCall;
+    }
+
+    function forwardedCall() {
+      scene.className = 'courier-split forwarded-call';
+      scene.innerHTML = `
+        <div class="bank-route">
+          <h1>Bank OTP call</h1>
+          <div class="call-path" aria-hidden="true">
+            <svg viewBox="0 0 32 32">
+              <path fill="currentColor" d="M5 3H11L14 11L10 14Q12 19 18 22L21 18L29 21V27Q29 30 24 29Q5 25 3 7Q3 3 5 3Z"/>
+            </svg>
+          </div>
+        </div>
+        <div class="courier-side hold confused">
+          <div class="speech">${bubble('Why didn’t my phone ring?')}</div>
+          ${document.querySelector('#actor').innerHTML}
+          <b>Your phone · Silent</b>
+        </div>
+        <div class="courier-side scammer">
+          <div class="speech">${bubble('I can hear his bank’s OTP!')}</div>
+          ${caller}
+          <b>Scammer · Call answered</b>
+        </div>
+        <div class="courier-controls">
+          <p>With call forwarding on, the bank’s call went to the scammer instead of you.</p>
+          <small>0 points. Your real phone settings haven’t changed.</small>
+          <button id="replay-forward">Watch again</button>${next}
+        </div>`;
+      translateTemplate(scene);
+      find('#replay-forward').onclick = forwardedCall;
+      find('.next').onclick = () => explain(true);
+      scene.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
+
+    function explain(dialed) {
+      const checks = [
+        ['Did I order anything?', 'Open Flipkart yourself and check My Orders. If you need help, use support in the app. Keep your address private.'],
+        ['What was the trick?', 'The caller wanted to turn on call forwarding. If it’s on for all calls, your calls go to another number. Codes vary and may not work.'],
+        ['Which codes are at risk?', 'A scammer could hear a bank OTP or WhatsApp code read out in a call. Call forwarding alone doesn’t redirect SMS messages.'],
+        ['What if I dialed it?', 'Check Call forwarding in your phone’s call settings. Turn off any forwarding you didn’t set up. Ask your mobile operator for help and have a friend call to test it.'],
+        ['What if money is missing?', 'Call your bank and 1930 immediately. Save the caller’s number and report the fraud at cybercrime.gov.in.']
+      ];
+      if (dialed) checks.unshift(checks.splice(3, 1)[0]);
+      reviewConditions(12, 'The courier trick', checks,
+        `<b class="ended">Call ended</b><h1>Call forwarding</h1>
+          <p>Someone else could receive your calls.</p>
+          <b>Never dial a code to cancel a delivery.</b>`,
+        results, null, ['wedding-review', dialed ? 'How do I get my calls back?' : 'What was he trying to do?',
+          'I’ll check my orders in the app.', 'See my score']);
     }
   }
 
@@ -1207,6 +1501,14 @@
   }
 
   function results() {
+    try {
+      const key = 'cd_sim_stickman_best';
+      const best = localStorage.getItem(key);
+      if (best === null || score() > Number(best)) localStorage.setItem(key, String(score()));
+    } catch {
+      // The game can still finish when browser storage is disabled.
+    }
+
     function lesson(key, title, advice) {
       const isCall = key === 'decline';
       const earnedPoints = isCall ? callPoints() : pointsFor(key);
@@ -1229,6 +1531,10 @@
           ${lesson('safety', 'Blackmail', 'Save the threats, report them and tell someone you trust.')}
           ${lesson('arrest', 'Fake police call', 'Hang up. Don’t pay. Report the caller.')}
           ${lesson('wedding', 'Wedding card link', 'Close the fake sign-in page. Call the designer on a number you trust.')}
+          ${lesson('kyc', 'Fake KYC message', earned.has('kyc')
+            ? 'Skip SMS links. Check KYC in your bank app or at your branch.'
+            : 'If money is taken, call your bank and 1930 immediately. Save the evidence and report it at cybercrime.gov.in.')}
+          ${lesson('courier', 'Fake courier call', 'Check orders in the app. Never dial a code for a caller. Check call forwarding if you already did.')}
         </dl>
         <button id="replay">Play again</button><a href="index.html">Return to Simulation Lab</a>`
     });

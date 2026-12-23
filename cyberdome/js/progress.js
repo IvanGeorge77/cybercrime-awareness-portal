@@ -1,35 +1,4 @@
-/* ==========================================================================
-   CyberDome – My Progress dashboard
-   Reads the EXISTING activity score keys (never renamed):
-     cd_practical_phishing_best   (campaign best out of 300; written by the
-                                   phishing game only when all 3 levels have
-                                   a completed attempt – see that game)
-     cd_practical_sms_best
-     cd_practical_password_best
-     cd_case_best
-     cd_sim_uni_best
-     cd_sim_upi_best
-     cd_quiz_last_score / cd_quiz_last_total / cd_quiz_last_pct  (LATEST quiz
-                                   attempt, deliberately not a "best")
-   Plus this portal's own keys:
-     cd_learn_complete_<slug>     (one per Learning Hub lesson)
-     cd_practical_phishing_best_<level> and cd_practical_phishing_levels
-                                   (detail breakdown written by the phishing
-                                   game; used to know a phishing attempt exists
-                                   even before a full campaign is completed)
-
-   Overall progress formula (documented on the page too):
-     Tracked items = 6 lessons + 4 practical activities + 2 simulations
-                     + 1 latest-quiz-attempt = 13 items
-     An item counts when: a lesson is marked complete, an activity/simulation
-     has any recorded best-score key, or a quiz attempt has been recorded.
-     Overall % = counted items / 13 x 100 (rounded).
-
-   Reset removes ONLY the CyberDome progress keys listed in RESET_KEYS below.
-   It never calls localStorage.clear(), so unrelated data kept by other
-   sites/tools in this browser is untouched. The sidebar-collapse UI
-   preference is also kept (it is not learning progress).
-   ========================================================================== */
+/* Progress counts completed lessons, saved simulation scores and one quiz attempt. */
 (function () {
   'use strict';
 
@@ -42,29 +11,12 @@
     { slug: 'cyberbullying', name: 'Cyberbullying', href: '../learn/cyberbullying.html' },
   ];
 
-  var PRACTICAL = [
-    { name: 'Phishing Email Detection', href: '../practical/phishing-game.html', key: 'cd_practical_phishing_best', detailKeys: ['cd_practical_phishing_best_beginner', 'cd_practical_phishing_best_intermediate', 'cd_practical_phishing_best_advanced', 'cd_practical_phishing_levels'], suffix: ' / 300 (campaign best; set when all three levels are completed)' },
-    { name: 'SMS Scam Detection', href: '../practical/sms-game.html', key: 'cd_practical_sms_best', detailKeys: [], suffix: '' },
-    { name: 'Password Making Challenge', href: '../practical/password-game.html', key: 'cd_practical_password_best', detailKeys: [], suffix: '' },
-    { name: 'Cybercrime Investigation Lab', href: '../practical/cyber-crime-cases.html', key: 'cd_case_best', detailKeys: [], suffix: '' },
-  ];
-
   var SIMULATIONS = [
-    { name: 'Compromised University Account', href: '../simulations/phishing.html', key: 'cd_sim_uni_best' },
-    { name: 'UPI Collect Request Fraud', href: '../simulations/upi.html', key: 'cd_sim_upi_best' },
+    { name: 'Stickman Adventure', href: '../simulations/stickman-game.html', key: 'cd_sim_stickman_best' },
   ];
 
   var RESET_KEYS = [
-    'cd_practical_phishing_best',
-    'cd_practical_phishing_best_beginner',
-    'cd_practical_phishing_best_intermediate',
-    'cd_practical_phishing_best_advanced',
-    'cd_practical_phishing_levels',
-    'cd_practical_sms_best',
-    'cd_practical_password_best',
-    'cd_case_best',
-    'cd_sim_uni_best',
-    'cd_sim_upi_best',
+    'cd_sim_stickman_best',
     'cd_quiz_last_score',
     'cd_quiz_last_total',
     'cd_quiz_last_pct',
@@ -75,9 +27,6 @@
   }
   function storageRemove(key) {
     try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
-  }
-  function hasAny(keys) {
-    return keys.some(function (k) { return storageGet(k) !== null; });
   }
   function scoreText(key, suffix) {
     var raw = storageGet(key);
@@ -107,26 +56,9 @@
       return '<tr><td><a href="' + lesson.href + '">' + escapeText(lesson.name) + '</a></td><td>' + status + '</td></tr>';
     }).join('');
 
-    var practicalAttempted = 0;
-    var practicalRows = PRACTICAL.map(function (act) {
-      var attempted = storageGet(act.key) !== null || hasAny(act.detailKeys);
-      if (attempted) practicalAttempted++;
-      var best = scoreText(act.key, act.suffix);
-      var detail = '';
-      if (act.name === 'Phishing Email Detection') {
-        var perLevel = ['beginner', 'intermediate', 'advanced'].map(function (lvl) {
-          var v = scoreText('cd_practical_phishing_best_' + lvl, '');
-          return lvl + ': ' + (v === null ? 'no completed attempt' : v + ' / 100');
-        }).join('; ');
-        detail = '<div style="font-size:0.88rem; color:var(--cd-text-secondary); margin-top:0.25rem;">Per level bests — ' + escapeText(perLevel) + '</div>';
-      }
-      return '<tr><td><a href="' + act.href + '">' + escapeText(act.name) + '</a></td><td>' +
-        (attempted ? ('<strong>Best score: ' + escapeText(best === null ? '—' : best) + '</strong>') : '<span class="cd-status-pill">Not attempted yet</span>') + detail + '</td></tr>';
-    }).join('');
-
     var simsAttempted = 0;
     var simRows = SIMULATIONS.map(function (sim) {
-      var best = scoreText(sim.key, '');
+      var best = scoreText(sim.key, ' / 250');
       var attempted = best !== null;
       if (attempted) simsAttempted++;
       return '<tr><td><a href="' + sim.href + '">' + escapeText(sim.name) + '</a></td><td>' +
@@ -142,23 +74,22 @@
         '<div style="font-size:0.88rem; color:var(--cd-text-secondary); margin-top:0.25rem;">This is your most recent quiz attempt. CyberDome does not store a separate “best quiz score”.</div>'
       : '<span class="cd-status-pill">Not attempted yet</span>';
 
-    var counted = lessonsDone + practicalAttempted + simsAttempted + (quizAttempted ? 1 : 0);
-    var overallPct = Math.round((counted / 13) * 100);
+    var counted = lessonsDone + simsAttempted + (quizAttempted ? 1 : 0);
+    var total = LESSONS.length + SIMULATIONS.length + 1;
+    var overallPct = Math.round((counted / total) * 100);
 
     function setText(id, text) { var n = document.getElementById(id); if (n) n.textContent = text; }
     function setHtml(id, html) { var n = document.getElementById(id); if (n) n.innerHTML = html; }
 
     setText('pg-overall-pct', overallPct + '%');
-    setText('pg-overall-count', counted + ' of 13 tracked items');
+    setText('pg-overall-count', counted + ' of ' + total + ' tracked items');
     setText('pg-lessons-summary', lessonsDone + ' of 6 lessons completed');
-    setText('pg-practical-summary', practicalAttempted + ' of 4 activities attempted');
-    setText('pg-sims-summary', simsAttempted + ' of 2 simulations attempted');
+    setText('pg-sims-summary', simsAttempted ? 'Completed' : 'Not completed yet');
     setText('pg-quiz-summary', quizAttempted ? 'Latest attempt recorded' : 'No quiz attempt yet');
     var bar = document.getElementById('pg-overall-bar');
     if (bar) { bar.style.width = overallPct + '%'; bar.parentElement.setAttribute('aria-valuenow', String(overallPct)); }
 
     setHtml('pg-lessons-body', lessonRows);
-    setHtml('pg-practical-body', practicalRows);
     setHtml('pg-sims-body', simRows);
     setHtml('pg-quiz-result', quizText);
 
