@@ -1,0 +1,1239 @@
+(() => {
+  'use strict';
+
+  const scene = document.querySelector('#scene');
+  const stages = ['Introduction', 'Password', 'Two-step verification', 'New email', 'Investigation',
+    'Scene 9 · WhatsApp', 'Scene 10 · Video call', 'Scene 11 · Online blackmail', 'Scene 12 · Digital arrest',
+    'Scene 13 · Wedding cards'];
+  document.querySelector('.track').innerHTML = '<i></i>'.repeat(stages.length);
+  // Award each safe outcome once. Longer checks and multi-step decisions earn more.
+  const awards = {
+    password: 20, verification: 10, report: 30, whatsapp: 35,
+    decline: 10, inspectedDecline: 5, safety: 35, arrest: 30, wedding: 25
+  };
+  const maximum = Object.values(awards).reduce((sum, points) => sum + points, 0);
+  document.querySelector('#maximum').textContent = maximum;
+  const earned = new Set();
+  const score = () => [...earned].reduce((sum, key) => sum + awards[key], 0);
+  const pointsFor = key => earned.has(key) ? awards[key] : 0;
+  const callPoints = () => pointsFor('decline') + pointsFor('inspectedDecline');
+  const icon = name => `<svg class="icon" viewBox="0 0 80 80" aria-hidden="true"><use href="#${name}"/></svg>`;
+  const next = `<button class="next" type="button">Continue
+    <svg viewBox="0 0 32 22" aria-hidden="true"><path d="M2 11Q15 10 30 11M20 2L30 11 20 20"/></svg>
+    </button>`;
+  const find = selector => scene.querySelector(selector);
+  const gameEmail = 'stick••••@gmail.com';
+
+  function t(key, ...values) {
+    const text = document.documentElement.lang === 'ml' ? stickmanMalayalam[key] ?? key : key;
+    return values.length ? text.replace(/\{(\d+)\}/g, (_, i) => values[i]) : text;
+  }
+
+  // Translate the game's static template text before display. Leave input values,
+  // element IDs and events alone. Variable messages use t() when they are built.
+  function translateTemplate(root) {
+    if (document.documentElement.lang !== 'ml') return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const key = node.data.trim();
+      if (key && Object.hasOwn(stickmanMalayalam, key)) {
+        node.data = node.data.replace(key, () => t(key));
+      }
+    }
+    for (const attr of ['aria-label', 'placeholder']) {
+      root.querySelectorAll(`[${attr}]`).forEach(el => el.setAttribute(attr, t(el.getAttribute(attr))));
+    }
+  }
+
+  function setLanguage(language) {
+    document.documentElement.lang = language;
+    document.title = t('Stickman Adventure') + ' | CyberDome';
+    document.querySelector('main').setAttribute('aria-label', t('Stickman Adventure'));
+    document.querySelector('#lab-label').textContent = t('Simulation Lab');
+    document.querySelector('#score-label').textContent = t('Score');
+  }
+
+  function clearPassword() {
+    const field = find('#password');
+    if (field) {
+      field.value = '';
+      field.type = 'password';
+    }
+  }
+  window.addEventListener('pagehide', clearPassword);
+  window.addEventListener('pageshow', event => {
+    if (event.persisted && find('#password')) password();
+  });
+
+  function bubble(line) {
+    return `<div class="bubble">${document.querySelector('#cloud').innerHTML}<div>${t(line)}</div></div>`;
+  }
+
+  // Only authored markup enters the scene. The practice password stays in the input.
+  function show(stage, layout, pose, line, { screen = '', note = '', after, extra = '' } = {}) {
+    clearPassword();
+    document.querySelector('#score').textContent = score();
+    const title = stage ? t(stages[stage - 1]) : '';
+    document.querySelector('#stage').textContent = layout === 'results'
+      ? t('Adventure complete') : !stage || stage >= 6 ? title
+        : t('Stage {0} of {1} · {2}', stage, stages.length, title);
+    document.querySelectorAll('.track i').forEach((bar, i) => {
+      bar.className = i < stage ? 'filled' : '';
+    });
+    scene.className = layout;
+    scene.innerHTML = `
+      ${screen ? `<section class="phone" aria-label="Game phone">
+        <div class="screen">${screen}</div></section>` : ''}
+      <div class="player ${pose}">
+        <div class="speech" aria-live="polite">${bubble(line)}${extra}</div>
+        ${document.querySelector('#actor').innerHTML}
+        ${after ? next : ''}
+      </div>
+      ${note ? `<section class="paper">${note}</section>` : ''}`;
+    translateTemplate(scene);
+    if (after) find('.next').addEventListener('click', after);
+    scene.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+
+  function react(pose, message) {
+    find('.player').className = 'player ' + pose;
+    find('.speech').innerHTML = bubble(message);
+  }
+
+  const clueHelp = '<div class="finding" role="status">Tap any item to see what it means.</div>';
+
+  function explainClue(button, text) {
+    find('.clue[aria-current]')?.removeAttribute('aria-current');
+    button.setAttribute('aria-current', 'true');
+    const finding = find('.finding');
+    finding.textContent = t(text);
+    finding.scrollIntoView({ block: 'nearest' });
+  }
+
+  function chooseLanguage() {
+    setLanguage('en');
+    earned.clear();
+    show(0, 'intro language', 'greet',
+      'Choose your language<br><span lang="ml">ഭാഷ തിരഞ്ഞെടുക്കൂ</span>');
+    find('.player').insertAdjacentHTML('beforeend', `
+      <div class="languages" role="group" aria-label="Choose your language / ഭാഷ തിരഞ്ഞെടുക്കൂ">
+        <button type="button" lang="en" data-lang="en">English</button>
+        <button type="button" lang="ml" data-lang="ml">മലയാളം</button>
+      </div>`);
+    scene.querySelectorAll('[data-lang]').forEach(button => {
+      button.onclick = () => {
+        setLanguage(button.dataset.lang);
+        intro();
+      };
+    });
+  }
+
+  function intro() {
+    show(1, 'intro hello', 'greet', 'Hi <mark>there!</mark>', { after: pickup });
+  }
+
+  function pickup() {
+    show(1, 'intro pickup', 'hold', 'I’m setting up my email.', {
+      extra: bubble('Can you help me keep it safe?'), after: password
+    });
+  }
+
+  function unpredictable(value) {
+    const lower = value.toLowerCase();
+    const compact = lower.replace(/[^a-z0-9]/g, '');
+    if (!value || /(.)\1{3}|(.{2,})\2\2/u.test(lower) || /^(.+)\1$/u.test(lower)) return false;
+    const words = lower.replace(/[@4]/g, 'a').replace(/0/g, 'o').replace(/[$5]/g, 's').replace(/[^a-z]/g, '');
+    if (/password|letmein|welcome|iloveyou|admin|changeme|monkey|football|qwerty/.test(words)) return false;
+    return ['01234567890', 'abcdefghijklmnopqrstuvwxyz', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm']
+      .every(row => {
+        const reverse = [...row].reverse().join('');
+        for (let i = 0; i <= compact.length - 4; i++) {
+          const part = compact.slice(i, i + 4);
+          if (row.includes(part) || reverse.includes(part)) return false;
+        }
+        return true;
+      });
+  }
+
+  const rules = [
+    ['14 or more characters', value => [...value].length >= 14,
+      'Make the password at least 14 characters long. Each letter, number or symbol counts as one.'],
+    ['A capital letter', value => /\p{Lu}/u.test(value),
+      'Include at least one capital letter, like A, B or C.'],
+    ['A small letter', value => /\p{Ll}/u.test(value),
+      'Include at least one small letter, like a, b or c.'],
+    ['A number', value => /\p{Nd}/u.test(value),
+      'Include at least one digit from 0 to 9.'],
+    ['A symbol', value => /[\p{P}\p{S}]/u.test(value),
+      'Include a symbol like !, @ or #. A space does not count as a symbol.'],
+    ['No common patterns', unpredictable,
+      'Try a few unrelated words. Avoid common passwords, repeated letters like aaaa and patterns like 1234 or abcd.']
+  ];
+
+  function password() {
+    const prompt = 'Can you make a password that’s hard to guess?';
+    show(2, 'work password', 'point', prompt, {
+      screen: `${icon('padlock')}
+        <h1>Create Your Password</h1>
+        <b>${t('Game account · {0}', gameEmail)}</b>
+        <p id="hint">Make up a password for the game. Never use your real one.</p>
+        <label for="password">Game password</label>
+        <div class="entry">
+          <input type="password" id="password" maxlength="256" autocomplete="off"
+            spellcheck="false" autocapitalize="none" autocorrect="off" aria-describedby="hint strength">
+          <button id="reveal">Show</button>
+        </div>
+        <meter min="0" max="6" low="4" high="5.5" optimum="6" value="0" aria-label="Password checks passed"></meter>
+        <div id="strength" role="status"></div>
+        <button id="submit">Submit</button>`,
+      note: `<h2>Password checks</h2>
+        <div class="clues">${rules.map(([text]) =>
+          `<button class="clue"><span></span>${text}</button>`).join('')}</div>
+        ${clueHelp}`
+    });
+    const field = find('#password');
+    const items = scene.querySelectorAll('.clue');
+    items.forEach((button, i) => {
+      button.onclick = () => explainClue(button, rules[i][2]);
+    });
+    let attempted = false;
+
+    function check() {
+      let count = 0;
+      rules.forEach(([, test], i) => {
+        const met = test(field.value);
+        if (met) count++;
+        items[i].classList.toggle('met', met);
+        items[i].classList.toggle('missing', attempted && !met);
+        items[i].firstChild.textContent = met ? '✓' : attempted ? '×' : '';
+      });
+      const level = !field.value ? 'Strength' : count === 6 ? 'Strong' : count >= 4 ? 'Fair' : 'Weak';
+      find('meter').value = count;
+      find('#strength').textContent = t('{0} · {1} of 6 checks passed', t(level), count);
+      return count === rules.length;
+    }
+
+    function submit() {
+      attempted = true;
+      if (check()) {
+        success('password');
+      } else {
+        react('sad', 'Tap a red × to see what’s missing.');
+        field.focus();
+      }
+    }
+    check();
+    field.addEventListener('input', () => {
+      const valid = check();
+      if (!attempted) return;
+      if (valid && !find('.point')) react('point', 'All six checks passed! Tap Submit.');
+      if (!valid && !find('.sad')) react('sad', 'Tap a red × for help.');
+    });
+    field.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.isComposing) submit();
+    });
+    find('#submit').addEventListener('click', submit);
+    find('#reveal').addEventListener('click', event => {
+      const hidden = field.type === 'password';
+      field.type = hidden ? 'text' : 'password';
+      event.currentTarget.textContent = t(hidden ? 'Hide' : 'Show');
+      field.focus();
+    });
+  }
+
+  function verification() {
+    const question = 'Should I use a code as well as my password?';
+    show(3, 'verify', 'hold', question, {
+      screen: `<div class="code-notice" role="status">${icon('shield')}</div>
+        <h1 id="decision">Turn on two-step verification?</h1>
+        <div class="verification-actions">
+          <button id="enable">YES – Turn on</button>
+          <button id="skip">NO – Skip</button>
+        </div>`
+    });
+    find('#enable').onclick = enterVerificationCode;
+    find('#skip').onclick = () => show(3, 'skipped', 'hold concerned', 'I’ll skip it for now.', {
+      screen: `<div class="caution" aria-hidden="true">!</div>
+        <h1>Two-step verification is off</h1>
+        <p>Someone who knows your password could get into your email.</p>`,
+      after: inbox
+    });
+  }
+
+  function enterVerificationCode() {
+    // Fictional, local to this attempt. No SMS or device OTP APIs.
+    const code = String(1000 + Math.floor(Math.random() * 9000));
+    find('.code-notice').innerHTML = `<div class="notification">
+      ${icon('envelope')}<span>Your code <strong>${code}</strong></span></div>`;
+    find('#decision').outerHTML = `<h1>Two-Step Verification</h1>
+      <p id="instructions">Enter the four numbers above, one in each box.</p>
+      <div class="digits" role="group" aria-labelledby="instructions">
+        ${[1, 2, 3, 4].map(n => `<input type="text" inputmode="numeric" autocomplete="off"
+          maxlength="1" aria-label="${t('Digit {0} of 4', n)}">`).join('')}
+      </div>
+      <small>Only use the code shown here. Never enter a real code from your phone.</small>
+      <div role="alert"></div>`;
+    translateTemplate(scene);
+
+    const boxes = [...scene.querySelectorAll('.digits input')];
+    const action = find('#enable');
+    const error = find('[role="alert"]');
+
+    function clearError() {
+      if (!error.textContent) return;
+      error.textContent = '';
+      react('hold', 'Let’s try that code again.');
+    }
+
+    boxes.forEach((box, i) => {
+      box.onfocus = box.onclick = () => box.select();
+      box.onbeforeinput = event => {
+        if (event.data && !/^[0-9]$/.test(event.data)) event.preventDefault();
+      };
+      box.oninput = () => {
+        box.value = box.value.replace(/[^0-9]/g, '').slice(0, 1);
+        clearError();
+        if (box.value) boxes[i + 1]?.focus();
+      };
+      box.onkeydown = event => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          if (!event.repeat) submit();
+        } else if (event.key === 'Backspace' && !box.value && i > 0) {
+          event.preventDefault();
+          boxes[i - 1].value = '';
+          boxes[i - 1].focus();
+          clearError();
+        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+          event.preventDefault();
+          boxes[i + (event.key === 'ArrowLeft' ? -1 : 1)]?.focus();
+        }
+      };
+      box.onpaste = event => {
+        event.preventDefault();
+        const text = event.clipboardData.getData('text');
+        if (!/^[0-9]{1,4}$/.test(text) || i + text.length > 4) return;
+        clearError();
+        [...text].forEach((digit, offset) => { boxes[i + offset].value = digit; });
+        boxes[Math.min(i + text.length, 3)].focus();
+      };
+    });
+
+    function submit() {
+      if (!action.isConnected) return;
+      if (boxes.map(box => box.value).join('') === code) {
+        success('verification');
+        return;
+      }
+      const empty = boxes.find(box => !box.value);
+      react('hold confused', 'Let’s check the numbers again.');
+      error.textContent = t(empty ? 'Fill in all four boxes.' : 'That code doesn’t match. Try again.');
+      (empty || boxes[0]).focus();
+    }
+
+    action.textContent = t('Submit code');
+    action.onclick = submit;
+    boxes[0].focus();
+    react('hold', 'Here’s my code!');
+  }
+
+  // Display the practice address as text only. Copy and paste stay inside the game.
+  const offerDomain = 'festive-rewards.in';
+  const offerLink = `https://flipkart.com.${offerDomain}/claim?gift=5000`;
+  const weddingDomain = 'weddingproofs.in';
+  const weddingLink = `https://${weddingDomain}/preview`;
+  const wallNumber = '+91 94979 64163';
+  const wallLabel = () => `${t('Cyber Wall')} · ${wallNumber}`;
+  const email = `
+    <div class="notification">${icon('envelope')} New email</div>
+    <div class="mail">
+      <div data-part="sender"><b>Flipkart Rewards</b><br>gifts@${offerDomain}</div>
+      <h1 data-part="urgent">You have 10 minutes to claim ₹5,000!</h1>
+      <p>You won a Flipkart gift voucher.</p>
+      <p data-part="request">Open the link and enter the code (OTP) sent to your phone to get your gift.</p>
+      <span data-part="link">${offerLink}</span>
+    </div>`;
+
+  function inbox() {
+    show(4, 'inbox', 'alert', 'I won ₹5,000? I didn’t enter a contest!', {
+      screen: email + `<div class="choices">
+        <button id="click">Click link</button>
+        <button id="inspect">Inspect link</button>
+        <button id="reject">Reject email</button>
+      </div>`
+    });
+    find('#click').onclick = () => warning(false);
+    find('#inspect').onclick = inspect;
+    find('#reject').onclick = () => show(4, 'rejected', 'hold', 'I left the link alone. Can I report it?', {
+      screen: `<div class="blocked">${icon('envelope')}</div><h1>You left the link alone</h1>
+        <p>Tap “Inspect link” to check the email. You can report it without opening the website.</p>`,
+      after: inbox
+    });
+  }
+
+  // Only the current scene's practice link can be scored. The weights illustrate the story clues.
+  function parsePracticeLink(text, link) {
+    if (text.trim() !== link) return null;
+    const url = new URL(link);
+    const host = url.hostname;
+    const reasons = [];
+    if (link === offerLink) {
+      if (host !== 'flipkart.com' && !host.endsWith('.flipkart.com')) {
+        reasons.push([60, t('The website address ends in {0}. It isn’t Flipkart’s site.', offerDomain)]);
+      }
+      if (host.startsWith('flipkart.com.')) reasons.push([25, 'The link puts flipkart.com at the start to fool you.']);
+      if (url.pathname === '/claim' && url.searchParams.has('gift')) reasons.push([10, 'The gift is a trick to make you click.']);
+    } else if (link === weddingLink) {
+      if (host !== 'accounts.google.com') reasons.push([60, 'The card website asks for your Gmail password.']);
+      if (url.pathname === '/preview') reasons.push([20, 'You expected a card but got a sign-in form.']);
+      reasons.push([15, 'Neither of you recognised the sender’s number.']);
+    } else return null;
+    const safety = Math.max(0, 100 - reasons.reduce((sum, [points]) => sum + points, 0));
+    return { host, reasons, safety };
+  }
+
+  function inspect() {
+    const clues = [
+      ['Who sent the email?', 'sender', t('Anyone can use the name “Flipkart Rewards”. Look after the @ sign. The email came from {0}.', offerDomain)],
+      ['Where does the link go?', 'link', t('Look before /claim. The website address ends in {0}. The words “flipkart.com” at the start are a trick.', offerDomain)],
+      ['Are they rushing me?', 'urgent', 'They give you just 10 minutes so you’ll click without checking. Take your time.'],
+      ['Do they want a code?', 'request', 'An OTP is a one-time code. Someone could use it to sign in or make a payment. Never share it to get a prize.'],
+      ['Any files attached?', null, 'An attachment is a file sent with an email. This email has no files, but the link can still trick you.'],
+      ['Check the Flipkart app', null, 'Open the app yourself and look for the voucher. In this game, there’s no such offer in your account.'],
+      [wallLabel(), 'wall']
+    ];
+    const seen = new Set();
+    const cyberWall = createWallCheck(5, offerLink, 'From the voucher email',
+      'Don’t open the link. Check for the offer in the Flipkart app.');
+    const wallIndex = clues.findIndex(([, part]) => part === 'wall');
+
+    function review(result) {
+      show(5, 'work inspect offer', 'point', 'Let’s check the email first.', {
+        screen: email,
+        note: `<h2>Check the email</h2>
+          <div class="clues">${clues.map(([title, part], i) =>
+            `<button class="clue ${part === 'wall' ? 'wall-contact' : ''}"><span>${i + 1}</span>${title}</button>`).join('')}</div>
+          ${clueHelp}
+          <div class="choices">
+            <button id="click" disabled>Click link</button>
+            <button id="report" disabled>Reject and report</button>
+          </div>`
+      });
+      const buttons = scene.querySelectorAll('.clue');
+      function update() {
+        seen.forEach(i => {
+          buttons[i].classList.add('met');
+          buttons[i].firstChild.textContent = '✓';
+        });
+        if (seen.size === clues.length) {
+          find('#click').disabled = find('#report').disabled = false;
+          react('hold', 'The offer looks fake. What should I do?');
+        }
+      }
+      buttons.forEach((button, i) => {
+        button.onclick = () => {
+          find('.highlight')?.classList.remove('highlight');
+          if (i === wallIndex) return cyberWall(review);
+          const [, part, explanation] = clues[i];
+          seen.add(i);
+          if (part) find(`[data-part="${part}"]`).classList.add('highlight');
+          update();
+          explainClue(button, explanation);
+        };
+      });
+      if (result) {
+        seen.add(wallIndex);
+        explainWall(buttons[wallIndex], result);
+      }
+      update();
+      find('#click').onclick = () => warning(true);
+      find('#report').onclick = () => {
+        if (seen.size === clues.length) success('report');
+      };
+    }
+
+    review();
+  }
+
+  function explainWall(button, result) {
+    explainClue(button, t('Cyber Wall safety score · {0}/100. This link is risky. Don’t use it.', result.safety));
+  }
+
+  // Each inspection has its own simulated clipboard and result.
+  function createWallCheck(stage, link, source, advice) {
+    let result;
+    let copied = '';
+    return function cyberWall(review) {
+      const header = `<div class="chat-header"><span class="portrait">CW</span>
+        <div><h1>Cyber Wall</h1><small>${wallNumber} · ${t('WhatsApp')}</small></div></div>`;
+      show(stage, 'chat wall', 'hold', result ? 'That’s a low score. I’ll stay away!' : 'I’ll copy the link, paste it and tap Send.', {
+        screen: header + (result ? `
+          <div class="messages wall-result">
+            <p class="outgoing">${link}</p>
+            <p><b>${t('Safety score · {0}/100', result.safety)}</b><strong>High risk</strong>
+              <small>A low score means more danger. This score is for the link only.</small>
+              <small>${t('Website · {0}', result.host)}</small>
+              ${result.reasons.map(([points, reason]) => `<small>−${points} · ${t(reason)}</small>`).join('')}
+            </p>
+            <p>${advice}</p>
+          </div>` : `
+          <div class="messages">
+            <p>Send me the link below. I’ll check it without opening it.</p>
+            <div class="wall-source"><b>${source}</b>
+              <div id="source-url">${link}</div>
+              <button id="copy-link">Copy link</button>
+            </div>
+          </div>
+          <div class="composer">
+            <textarea id="wall-message" rows="2" aria-label="Message Cyber Wall" placeholder="Paste the link" autocomplete="off" spellcheck="false" maxlength="128"></textarea>
+            <div role="status">Nothing leaves the game.</div>
+            <button id="paste-link">Paste</button><button id="send-link">Send</button>
+          </div>`) + '<button id="back-to-email">Back to the checks</button>'
+      });
+      find('#back-to-email').onclick = () => review(result);
+      if (result) return;
+
+      const input = find('#wall-message');
+      const status = find('.composer [role="status"]');
+      find('#copy-link').onclick = () => {
+        copied = find('#source-url').textContent;
+        status.textContent = t('Copied. Tap Paste, then Send.');
+        find('#copy-link').textContent = t('✓ Copied');
+      };
+      find('#paste-link').onclick = () => {
+        if (!copied) {
+          status.textContent = t('Tap Copy link above first.');
+          return;
+        }
+        input.value = copied;
+        status.textContent = t('Tap Send to check the link.');
+      };
+      function send() {
+        result = parsePracticeLink(input.value, link);
+        if (!result) {
+          status.textContent = t('Use the full link above. Tap Copy link, then Paste.');
+          return;
+        }
+        cyberWall(review);
+      }
+      input.onkeydown = event => {
+        if (event.key === 'Enter' && !event.isComposing) {
+          event.preventDefault();
+          send();
+        }
+      };
+      find('#send-link').onclick = send;
+    };
+  }
+
+  const hacker = `<svg class="hacker" viewBox="0 0 160 145" aria-hidden="true">
+          <path fill="#050815" stroke="#ff6366" stroke-width="3" d="M4 140L14 98 46 83 32 69Q46 4 80 4T128 69L114 83 146 98 156 140Z"/>
+          <path fill="#ff6366" d="M48 51L74 62Q56 74 48 51M112 51L86 62Q104 74 112 51"/>
+          <path fill="#252b40" stroke="#ff6366" stroke-width="3" d="M26 89H134L124 141H36Z"/>
+          <path d="M76 107l8 15m0 -15 -8 15" stroke="#ff6366" stroke-width="4"/>
+        </svg>`;
+
+  function warning(inspected) {
+    show(inspected ? 5 : 4, 'danger', 'scared', 'Oh no! That prize was a trick!', {
+      screen: `${hacker}<h1>Watch out for fake prizes</h1>
+        <p>A fake website can trick you into sharing your password or a code from your phone.</p>
+        <p>Close the page. Open the Flipkart app yourself to check the offer.</p>
+        <strong>No real website opened.</strong>`,
+      after: inbox
+    });
+  }
+
+  const moneyClues = [
+    ['Is this unusual for Rahul?', 'amount',
+      'Rahul has never asked for money this way before. Check with him before you pay.'],
+    ['Are they rushing me?', 'pressure',
+      'Words like “immediately” and “don’t delay” push you to send money before you can check the story.'],
+    ['Who gets the money?', 'recipient',
+      'The payment number could belong to someone else. Seeing Rahul’s name in the chat doesn’t tell you who gets the money.'],
+    ['Is it really Rahul?', '',
+      'Someone else may be using Rahul’s account. A reply in the same chat could come from that person too.'],
+    ['Call Rahul’s mother', 'call',
+      'Rahul’s mother said he didn’t ask for money. Calling her saved number helped you spot the scam.'],
+    ['Wait before paying', '',
+      'Only send money once you know who needs it and who will receive it. If you’re unsure, don’t pay.']
+  ];
+
+  const conversation = [
+    ['mother', 'Hello, who’s calling?'],
+    ['friend', 'Hi, aunty. I’m Rahul’s friend. Did he ask me for ₹1,000 on WhatsApp?'],
+    ['mother', 'No, he’s here with me. He didn’t ask for money.'],
+    ['friend', 'Then who sent that message?'],
+    ['mother', 'Someone else may be using his account. Please don’t pay.'],
+    ['friend', 'I won’t. Thanks, aunty!']
+  ];
+
+  const chat = `
+    <div class="chat-header"><span class="portrait">R</span>
+      <div><small>WhatsApp</small><h1>Rahul (Friend)</h1></div>
+    </div>
+    <div class="messages">
+      <p data-part="amount">Hey bro! I urgently need ₹1,000.<time>4:21 pm</time></p>
+      <p>Please send ₹1,000 to this number immediately.
+        <b data-part="recipient">UPI / Phone number: 98XXXXXX21</b><time>4:21 pm</time></p>
+      <p data-part="pressure">It's urgent! I'll return it later. Please don't delay!<time>4:22 pm</time></p>
+    </div>`;
+
+  // Scene 9 owns its progress for one playthrough. Only a completed call checks the call clue.
+  function moneyRequest() {
+    const checked = new Set();
+    const callIndex = moneyClues.findIndex(([, part]) => part === 'call');
+    const ready = () => checked.size === moneyClues.length;
+    const pay = '<button id="pay">Pay ₹1,000</button>';
+
+    function message(final = false) {
+      const options = final
+        ? `${pay}<button id="report-money">Reject and report</button>`
+        : `${pay}<button id="reject-money">Reject request</button>
+          <button id="inspect-money">Inspect message</button>
+          <button id="contact">Call Rahul’s mother</button>`;
+      show(6, final ? 'chat final-choice' : 'chat incoming', final ? 'hold' : 'hold confused',
+        final ? 'Rahul didn’t ask for money. What now?' : 'Why does Rahul need ₹1,000?', {
+          screen: `${final ? '' : '<div class="chat-notice" role="status">WhatsApp · Rahul (Friend)<small>3 new messages</small></div>'}
+            ${chat}<div class="choices">${options}</div>`
+        });
+      find('#pay').onclick = () => payment(final);
+      if (final) {
+        find('#report-money').onclick = () => {
+          if (ready() && !earned.has('whatsapp')) success('whatsapp');
+        };
+      } else {
+        find('#contact').onclick = call;
+        find('#inspect-money').onclick = investigate;
+        find('#reject-money').onclick = () => show(6, 'rejected', 'hold', 'I haven’t paid. Is Rahul okay?', {
+          screen: `<div class="blocked">${icon('envelope')}</div><h1>You kept your money safe</h1>
+            <p>Call Rahul or his family on a number you already have. Ask if he needs help.</p>`,
+          after: () => message()
+        });
+      }
+    }
+
+    function payment(final) {
+      show(6, 'loss', 'scared', 'Oh no! Rahul didn’t get the money!', {
+        screen: `<div class="processing">Sending money…</div>
+          <div class="lost">−₹1,000</div><h1>The scammer got the money</h1>
+          <p>${final ? 'Rahul’s mother said he didn’t ask for money. Reject the message and report it.'
+            : 'Someone else can use a friend’s account. Call your friend before you pay.'}</p>
+          <strong>No real money was sent.</strong>`,
+        after: () => message(final)
+      });
+    }
+
+    function investigate() {
+      show(6, 'work inspect chat money-check', 'point', 'Is this message really from Rahul?', {
+        screen: chat,
+        note: `<h2>Before sending money</h2>
+          <div class="clues">${moneyClues.map(([title, part], i) =>
+            `<button class="clue" data-check="${part}"><span>${i + 1}</span>${title}</button>`).join('')}</div>
+          ${clueHelp}
+          <button id="decide" disabled>Make a decision</button>`
+      });
+      const buttons = [...scene.querySelectorAll('.clue')];
+      const decide = find('#decide');
+      function update() {
+        buttons.forEach((button, i) => {
+          if (checked.has(i)) {
+            button.classList.add('met');
+            button.firstChild.textContent = '✓';
+          }
+        });
+        decide.disabled = !ready();
+        decide.textContent = ready() ? t('Make a decision') : t('{0} of 6 checks complete', checked.size);
+      }
+      function select(i) {
+        const [, part, explanation] = moneyClues[i];
+        find('.highlight')?.classList.remove('highlight');
+        if (i === callIndex && !checked.has(callIndex)) return call();
+        checked.add(i);
+        if (part && part !== 'call') find(`[data-part="${part}"]`).classList.add('highlight');
+        update();
+        explainClue(buttons[i], explanation);
+        if (ready()) decide.scrollIntoView({ block: 'nearest' });
+      }
+      buttons.forEach((button, i) => { button.onclick = () => select(i); });
+      update();
+      if (checked.has(callIndex)) {
+        select(callIndex);
+        react('hold', 'His mother says it’s fake. Let’s finish the checks.');
+      }
+      decide.onclick = () => { if (ready()) message(true); };
+    }
+
+    function call() {
+      show(6, 'dialing', 'hold', 'I’ll call Rahul’s mother on her saved number.', {
+        screen: `<small>Saved contact</small><div class="portrait">M</div>
+          <h1>Rahul's Mother</h1><div class="ring" role="status">Calling…</div>
+          <p>Let’s ask if Rahul really needs ₹1,000.</p>`
+      });
+      const ringing = find('.ring');
+      setTimeout(() => {
+        if (ringing.isConnected) conversationScene();
+      }, 1550);
+    }
+
+    function conversationScene() {
+      const actor = document.querySelector('#actor').innerHTML;
+      scene.className = 'conversation answering';
+      scene.innerHTML = `
+        <div class="call-line" aria-live="polite"></div>
+        <div class="caller friend hold">${actor}<b>You</b></div>
+        <div class="phone call-phone">
+          <div class="screen">
+            <div class="portrait">M</div><b>Rahul's Mother</b>
+            <div class="call-state" role="status">Ringing…</div>
+            <div class="sound" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+        </div>
+        <div class="caller mother hold">${actor}<b>Rahul's Mother</b></div>
+        ${next}`;
+      translateTemplate(scene);
+      let turn = 0;
+      const advance = find('.next');
+      const speech = find('.call-line');
+      function speak() {
+        const [speaker, line] = conversation[turn];
+        speech.className = 'call-line ' + speaker + '-line';
+        speech.innerHTML = bubble(line);
+        find('.speaking')?.classList.remove('speaking');
+        find('.' + speaker).classList.add('speaking');
+        find('.mother').classList.toggle('worried', turn === 1 || turn === 3);
+        if (turn === conversation.length - 1) advance.textContent = t('End call');
+      }
+      speech.classList.add('mother-line');
+      speech.innerHTML = bubble('Incoming call…');
+      advance.disabled = true;
+      setTimeout(() => {
+        if (!advance.isConnected) return;
+        scene.classList.remove('answering');
+        find('.call-state').textContent = t('Connected');
+        speak();
+        advance.disabled = false;
+      }, 1050);
+      scene.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+      advance.onclick = () => {
+        if (++turn < conversation.length) {
+          speak();
+          return;
+        }
+        advance.disabled = true;
+        scene.classList.add('ending');
+        find('.speaking').classList.remove('speaking');
+        find('.call-state').textContent = t('Call ended');
+        setTimeout(() => {
+          if (!advance.isConnected) return;
+          checked.add(callIndex);
+          show(6, 'success verified', 'hold', 'I’m glad I called first!', {
+            screen: `${icon('shield')}<h1>Rahul didn’t ask for money</h1>
+              <p>Someone else may be using his WhatsApp. Don’t send money.</p>`,
+            after: () => ready() ? message(true) : investigate()
+          });
+        }, 950);
+      };
+    }
+    message();
+  }
+
+  const callChecks = [
+    ['Do I know the caller?', 'You’ve only seen Mira’s message. You haven’t met her or spoken to her before.'],
+    ['Was I expecting a call?', 'Mira asked for a video call just after her first message. You can say no to an unexpected call.'],
+    ['Am I being rushed?', 'Mira wants you to answer “right now”. Take time to decide. You don’t have to pick up.'],
+    ['Could the photo be fake?', 'Anyone can copy a name and photo. The person calling could be someone else.'],
+    ['Can they record me?', 'Yes. Someone can take a picture or record the call without telling you.'],
+    ['Do I feel comfortable?', 'If you feel uneasy, keep your camera off. You can end the call at any time.'],
+    ['How can I check?', 'If the caller says you know them, call back on a number you already have. If you’re unsure, decline.']
+  ];
+
+  const safetyChecks = [
+    ['Stop replying', 'It’s normal to feel scared. Put the phone down for a moment and ask someone you trust to sit with you.'],
+    ['Don’t pay', 'Paying may lead to more demands. The person can keep threatening you even after you send money.'],
+    ['Keep photos private', 'Don’t send more photos, videos or personal details. The person could use them to threaten you again.'],
+    ['Save the threats', 'Keep the threatening text, the date and the account name. Don’t save or share private images.'],
+    ['Report and block', 'After saving the threats, use the app’s Report button. Then block the account to stop more messages from it.'],
+    ['Tell someone you trust', 'Talk to a parent, teacher or another trusted adult. This is not your fault. If they don’t help, tell someone else.'],
+    ['Report the crime', 'In India, you can report the threats at cybercrime.gov.in. Ask a trusted adult to help. This game sends no report.']
+  ];
+
+  function reviewConditions(stage, title, items, screen, finish, cyberWall) {
+    const [layout, prompt, takeaway] = {
+      7: ['video-phone', 'What should I check first?', 'I don’t know her. I can say no.'],
+      8: ['threat', 'Who can help me?', 'This isn’t my fault. I can ask for help.'],
+      9: ['arrest-review', 'Was he really a police officer?', 'He was pretending! Where can I report him?'],
+      10: ['wedding-review', 'Why ask for my email password?', 'This page is fake. I’ll go back.']
+    }[stage];
+    const checked = new Set();
+    const labels = items.map(([text]) => text);
+    const wallIndex = labels.length;
+    if (cyberWall) labels.push(wallLabel());
+
+    function review(result) {
+      if (result) checked.add(wallIndex);
+      show(stage, 'work inspect guidance ' + layout, 'point', prompt, {
+        screen,
+        note: `<h2>${title}</h2>
+          <div class="clues">${labels.map((text, i) =>
+            `<button class="clue${i === wallIndex ? ' wall-contact' : ''}"><span>${i + 1}</span>${text}</button>`).join('')}</div>
+          ${clueHelp}
+          <button class="review-done" disabled></button>`
+      });
+      const done = find('.review-done');
+      const buttons = scene.querySelectorAll('.clue');
+      function update() {
+        checked.forEach(i => {
+          buttons[i].classList.add('met');
+          buttons[i].firstChild.textContent = '✓';
+        });
+        if (checked.size === labels.length) {
+          done.disabled = false;
+          done.textContent = t(stage === 7 ? 'Return to call' : stage === 10 ? 'Go back to WhatsApp' : 'Choose a response');
+          react('hold', takeaway);
+        } else {
+          done.textContent = t('{0} of {1} reviewed', checked.size, labels.length);
+        }
+      }
+      buttons.forEach((button, index) => {
+        button.onclick = () => {
+          scene.querySelectorAll('.call-notes li').forEach((row, i) => row.classList.toggle('highlight', i === index));
+          if (index === wallIndex) return cyberWall(review);
+          checked.add(index);
+          update();
+          explainClue(button, items[index][1]);
+          if (!done.disabled) done.scrollIntoView({ block: 'nearest' });
+        };
+      });
+      update();
+      if (result) {
+        explainWall(buttons[wallIndex], result);
+        if (!done.disabled) done.scrollIntoView({ block: 'nearest' });
+      }
+      done.onclick = () => { if (checked.size === labels.length) finish(); };
+    }
+    review();
+  }
+
+  function videoStory() {
+    let inspected = false;
+    const avatar = `<svg class="avatar" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="48" fill="#e2ddff"/>
+      <circle cx="50" cy="39" r="18" fill="#6556a8"/>
+      <path d="M17 81C22 51 78 51 83 81Q50 110 17 81" fill="#6556a8"/>
+    </svg>`;
+    const profile = `<div class="stranger">${avatar}<div><b>Mira</b><small>Unknown contact</small></div></div>`;
+    const invitation = 'Can we have a video call?';
+    const caller = `<small>Video call</small>${avatar}<h1>Mira</h1><p>Unknown contact</p>`;
+    const ringing = `${caller}<b class="ringing">Incoming video call…</b>`;
+    const threat = `${profile}
+      <div class="threat-text">I took pictures of you on the call. Pay me now or I’ll send a fake private photo of you to your family!</div>
+      <div class="warning-tile"><b aria-hidden="true">!</b>Image hidden</div>`;
+    const completed = new Set();
+
+    show(7, 'browsing', 'hold', 'Who’s Mira? I don’t know her.', {
+      screen: `<h1>My feed</h1>
+        <div class="post">
+          <svg viewBox="0 0 280 185" aria-hidden="true">
+            <rect width="280" height="185" fill="#bde6ff"/>
+            <circle cx="213" cy="44" r="25" fill="#ffcf48"/>
+            <path d="M0 122L76 36 165 130 231 79 280 118V185H0Z" fill="#648abc"/>
+            <path d="M47 69L76 36 107 69 80 61 70 73Z" fill="white"/>
+            <path d="M0 102Q128 176 280 113V185H0Z" fill="#399979"/>
+            <path d="M0 168Q140 115 280 145V185H0Z" fill="#81cfb0"/>
+          </svg>
+          <b>Weekend hike</b><p>Made it to the top!</p>
+        </div>
+        <div class="new-chat">${profile}<p>That view is amazing! Where did you take it?</p></div>`,
+      after: chatRequest
+    });
+
+    function chatRequest() {
+      show(7, 'invitation', 'hold', 'We just met. She wants a video call already?', {
+        screen: `${profile}<div class="messages">
+          <p>That view is amazing! Where did you take it?<time>5:12 pm</time></p>
+          <p>${invitation}<time>5:13 pm</time></p>
+          <p>Can you pick up right now?<time>5:13 pm</time></p>
+        </div>`,
+        after: incoming
+      });
+    }
+
+    function incoming() {
+      show(7, 'video-phone incoming-video', 'hold', inspected
+        ? 'She’s rushing me. Should I answer?'
+        : 'Should I answer this video call?', {
+        screen: `${ringing}
+          <div class="video-options">
+            <button id="accept">Accept</button>
+            <button id="decline">Decline</button>
+            <button id="inspect-video">${inspected ? 'Review clues' : 'Inspect'}</button>
+          </div>`
+      });
+      find('#inspect-video').onclick = () => reviewConditions(7,
+        'Before you answer', callChecks, ringing, () => {
+          inspected = true;
+          incoming();
+        });
+      find('#accept').onclick = accept;
+      find('#decline').onclick = decline;
+    }
+
+    function accept() {
+      show(7, 'video-phone connecting', 'hold tapping shocked', 'Could she be recording me?', {
+        screen: `<div class="connecting-label">Connecting…</div>
+          <div class="live-view">${caller}
+            <div class="capture">Someone could record this call</div>
+            <small>The game doesn’t use your camera or microphone.</small>
+          </div>`
+      });
+      const call = find('.live-view');
+      setTimeout(() => {
+        if (!call.isConnected) return;
+        show(7, 'invitation disconnected', 'hold concerned', 'She hung up. Now she wants money!', {
+          screen: `<b class="ended">Video call ended</b>${profile}
+            <div class="threat-text">I recorded you. Pay me or I’ll share a fake photo of you!</div>`,
+          after: () => blackmail(true)
+        });
+      }, 5200);
+    }
+
+    function decline() {
+      earned.add('decline');
+      if (inspected) earned.add('inspectedDecline');
+      show(7, 'declined', 'hold tapping', inspected
+        ? 'I checked first and said no.'
+        : 'I’m glad I didn’t answer.', {
+          screen: `<div class="decline-icon"><div class="dismissed">${avatar}</div>
+            <svg viewBox="0 0 80 80" aria-hidden="true">
+              <circle cx="40" cy="40" r="37" fill="#fff" stroke="currentColor" stroke-width="3"/>
+              <path d="M16 28H48V52H16ZM48 37L63 29V51L48 43Z" fill="currentColor"/>
+              <path d="M14 14L66 66" stroke="#fff" stroke-width="9"/>
+              <path d="M14 14L66 66" stroke="currentColor" stroke-width="4"/>
+            </svg></div>
+          <h1>Call declined</h1>
+          <strong class="call-reward">${t('+{0} points', callPoints())}</strong>
+          <b>${t('+{0} for saying no', awards.decline)}${inspected ? ' · ' + t('+{0} for checking first', awards.inspectedDecline) : ''}</b>
+          <p>${inspected
+            ? 'You didn’t know Mira. She wanted you to answer right away.'
+            : t('You can say no to a stranger. Tap Inspect before you decline to learn the warning signs and earn {0} more points.', awards.inspectedDecline)}</p>
+          <p>If a caller says you know them, call back on a number you already have.</p>`,
+        after: () => show(7, 'decline-lesson', 'hold', 'What if she says she recorded me?', {
+          screen: `${icon('shield')}<h1>Your camera stayed off</h1>
+            <p>Someone can record a video call if you answer. You didn’t answer this one.</p>
+            <b>If Mira says she recorded this call, she’s lying.</b>`,
+          after: () => blackmail(false)
+        })
+      });
+    }
+
+    function blackmail(answered) {
+      show(8, 'threat first-threat', 'hold shocked', answered
+        ? 'She says she’ll share a fake photo of me!' : 'She’s lying. I didn’t answer!', {
+        screen: threat,
+        after: () => show(8, 'lesson', 'hold concerned', 'This is scary. I need help.', {
+          screen: `<h1>What is blackmail?</h1>
+            <p>Someone threatens you to make you pay or do what they want. That’s blackmail.</p>
+            <p>They may pretend to like you first. This trick is called a honey trap.</p>
+            <p>They may demand money to keep a private photo secret. This is called sextortion. The photo can be fake.</p>
+            <b>This is not your fault. Don’t pay. Tell someone you trust.</b>`,
+          after: () => reviewConditions(8, 'If someone threatens you', safetyChecks, threat, actions)
+        })
+      });
+    }
+
+    function actions() {
+      if (completed.has('report') && completed.has('adult')) {
+        success('safety');
+        return;
+      }
+      const choices = [
+        ['pay', 'Send money', 'They may ask for more money. Stop replying and tell someone you trust.', 'Don’t pay'],
+        ['photos', 'Send more photos', 'They could use another photo to threaten you again. Stop replying.', 'Keep your photos private'],
+        ['delete', 'Delete everything', 'Keep the threatening words and the sender’s name for your report. Don’t copy or share private photos.', 'Save the threats'],
+        ['report', 'Save the threats and report'],
+        ['adult', 'Tell a trusted adult']
+      ];
+      show(8, 'safety-actions', 'hold', completed.size ? 'What else can I do?' : 'What should I do now?', {
+        screen: `<h1>What can help?</h1>
+          <p>${completed.size ? 'Choose one more safe step.' : 'Choose two safe steps, one at a time.'}</p>
+          ${choices.map(([id, text]) => `<button data-action="${id}" ${completed.has(id) ? 'disabled' : ''}>
+            ${completed.has(id) ? '✓ ' : ''}${t(text)}</button>`).join('')}`
+      });
+      choices.forEach(([id, , reason, warning]) => {
+        find(`[data-action="${id}"]`).onclick = () => {
+          if (id === 'report') report();
+          else if (id === 'adult') support();
+          else show(8, 'unsafe ' + id, 'confused', 'Let’s try a safer choice.', {
+            screen: `<div class="caution" aria-hidden="true">${id === 'pay' ? '₹' : '!'}</div>
+              <h1>${warning}</h1>
+              <p>${reason}</p><small>Nothing was sent or deleted.</small>`,
+            after: actions
+          });
+        };
+      });
+    }
+
+    function report() {
+      show(8, 'success evidence', 'hold tapping', 'I saved the threats and reported her.', {
+        screen: `<div class="receipt">✓ Threats saved<br>✓ Name and time saved</div>
+          ${icon('shield')}<h1>Account blocked and reported</h1>
+          <p>No real report was filed.</p>`,
+        after: () => { completed.add('report'); actions(); }
+      });
+    }
+
+    function support() {
+      show(8, 'support', 'hold', 'I’ll tell my teacher.', {
+        screen: `<h1>My teacher</h1><div class="messages">
+          <p>Someone is threatening me for money. Can you help?</p>
+          <p>I’m glad you told me. This isn’t your fault.</p>
+          <p>I’ll stay with you. We can get help together.</p>
+        </div><b>Asking for help was the right thing to do.</b>`,
+        after: () => { completed.add('adult'); actions(); }
+      });
+    }
+  }
+
+  function digitalArrest() {
+    const checks = [
+      ['Is he really a police officer?', 'Anyone can wear a uniform and set up a fake office. You can’t tell who he is by his clothes.', 'Uniform and police cap'],
+      ['Is the parcel really mine?', 'He gave no proof that the parcel was yours. Don’t share personal details to prove you did nothing wrong.', '“A parcel in your name”'],
+      ['Can he arrest me on video?', 'No. In India, police cannot arrest you on a video call. You can hang up.', '“You’re under digital arrest”'],
+      ['Why stay on camera?', 'He wants to keep you on the call so you can’t check his story. End the call.', '“Stay on camera”'],
+      ['Why keep it secret?', 'He wants to stop you from asking for help. Talk to someone you trust. Find the local police number yourself.', '“Tell no one”'],
+      ['Why is he asking for money?', 'Police won’t ask you to pay ₹25,000 on a video call to avoid arrest. Don’t send money or share a secret code.', '“Send ₹25,000 now”']
+    ];
+
+    function retry(message, back) {
+      show(9, 'unsafe arrest-warning', 'confused', 'Wait. Is that safe?', {
+        screen: `<div class="caution" aria-hidden="true">!</div><h1>Stop and check</h1>
+          <p>${message}</p><small>No money or information was sent.</small>`,
+        after: back
+      });
+    }
+
+    function demand() {
+      show(9, 'arrest-call', 'hold shocked', 'Can the police arrest me on a video call?', {
+        screen: `<div class="police-feed">
+            <small>Video call</small>
+            ${document.querySelector('#impostor').innerHTML}
+            <b>Police Officer</b>
+          </div>
+          <p>“We found something illegal in a parcel in your name. You’re under <strong>digital arrest</strong>! Stay on camera. Tell no one.”</p>
+          <p class="demand">“Send ₹25,000 now or we’ll come to your house!”</p>
+          <div class="arrest-options">
+            <button id="hang-up">End call</button>
+            <button id="transfer">Pay ₹25,000</button>
+          </div>`
+      });
+      find('#transfer').onclick = () => retry('He’s trying to scare you into paying. Hang up. Don’t send money.', demand);
+      find('#hang-up').onclick = () => reviewConditions(9, 'Check the police call', checks,
+        `<b class="ended">Call ended</b><h1>What I noticed</h1>
+          <ul class="call-notes">${checks.map(([, , detail]) => `<li>${detail}</li>`).join('')}</ul>
+          <small>Save the caller’s number and threats so you can report them.</small>`, respond);
+    }
+
+    function respond() {
+      show(9, 'safety-actions arrest-actions', 'hold', 'I’ve asked for help. Where do we report this?', {
+        screen: `<div class="receipt">✓ Call details saved in the game</div>
+          <h1>Report the fake officer</h1>
+          <p>Which option is safe in India?</p>
+          <button id="callback">Call him back</button>
+          <button id="official">Report at cybercrime.gov.in</button>
+          <button id="caller-link">Use the link he sent</button>
+          <small>No real calls or links.</small>`
+      });
+      find('#callback').onclick = () => retry('You could reach the same scammer. Look up the police number yourself.', respond);
+      find('#caller-link').onclick = () => retry('His link could go to a fake website. Type cybercrime.gov.in yourself.', respond);
+      find('#official').onclick = () => success('arrest');
+    }
+
+    demand();
+  }
+
+  function weddingCards() {
+    const verified = earned.has('verification');
+    let retrying = false;
+    const onCall = `<div class="on-call">
+      <span class="sound" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      On call with Nila</div>`;
+    const designer = `<div class="chat-header"><span class="portrait" aria-hidden="true">✿</span>
+      <div><small>WhatsApp · Unknown number</small><h1>Wedding Card Designer</h1></div></div>`;
+    const samples = document.querySelector('#card-samples').innerHTML;
+
+    function couple(layout, screen, line, reply) {
+      show(10, 'couple ' + layout, 'caller hold speaking', line, { screen });
+      scene.insertAdjacentHTML('beforeend', `<div class="player caller partner hold speaking">
+        <div class="speech">${bubble(reply)}</div>${document.querySelector('#actor').innerHTML}
+      </div>`);
+    }
+
+    couple('wedding-call', `<h1>Before the wedding</h1>
+      <svg class="rings" viewBox="0 0 180 100" aria-hidden="true"><use href="#rings"/></svg>
+      ${onCall}
+      <div class="designer-notice">
+        <small>WhatsApp · now</small><b>Wedding Card Designer</b>
+        <p>2 wedding cards and a link</p>
+        <button id="open-whatsapp">Open WhatsApp</button>
+      </div>`,
+      'Nila, have you picked our wedding card?',
+      'Not yet. Did the designer send you any?');
+    find('#open-whatsapp').onclick = () => {
+      couple('chat wedding-chat', `${onCall}${designer}
+        <div class="messages">
+          <p>Here are two designs for your wedding invitation.</p>
+          ${samples}
+          <p>See both cards with your names here.<time>6:14 pm</time></p>
+          <button id="card-link">Open card link <span>${weddingLink}</span></button>
+        </div>`,
+        'I’ll tap the link to see our names!',
+        'I like the blue one. Do we know this number?');
+      find('#card-link').onclick = preview;
+    };
+
+    // These buttons represent the account created earlier. No credentials are read or retained.
+    function preview() {
+      const fields = [
+        ['Gmail', 'Use game email', gameEmail],
+        ['Password', 'Use Stage 2 password', '••••••••••••••']
+      ];
+      if (verified) {
+        const digits = String(Math.floor(1000 + Math.random() * 9000));
+        fields.push(['Two-step verification', 'Use game code',
+          `<span class="game-code">${[...digits].map(n => `<b>${n}</b>`).join('')}</span>`]);
+      }
+      const prompt = retrying
+        ? 'This time I’ll check the page first.'
+        : 'Nila, why do they need my Gmail password?';
+      show(10, retrying ? 'card-login retrying' : 'card-login', 'hold confused', prompt, {
+        screen: `${onCall}<div class="preview-address">${weddingDomain}/preview</div>
+          <h1>Sign in to view your cards</h1>
+          <small>Tap to fill with game details.</small>
+          ${fields.map(([label, action]) => `<button class="game-field">
+            <b>${label}</b><span>${action}</span></button>`).join('')}
+          ${verified ? '' : '<div class="verification-off"><b>Two-step verification</b>Off · Skipped in Stage 3</div>'}
+          <div class="card-options">
+            <button id="card-signin" disabled>Sign in</button>
+            <button id="inspect-login">Inspect page</button>
+          </div>`
+      });
+      const submit = find('#card-signin');
+      const buttons = [...scene.querySelectorAll('.game-field')];
+      buttons.forEach((button, i) => {
+        button.onclick = () => {
+          button.lastElementChild.innerHTML = fields[i][2];
+          button.disabled = true;
+          if (buttons.every(field => field.disabled)) {
+            submit.disabled = false;
+            react('hold concerned', 'Should I sign in or check first?');
+          }
+        };
+      });
+      find('#inspect-login').onclick = investigate;
+      submit.onclick = exposed;
+      if (retrying) find('#inspect-login').focus();
+    }
+
+    function investigate() {
+      const clues = [
+        ['Who sent the cards?', 'Neither of you knows this number. Call the designer using the number on your receipt.', 'Unknown WhatsApp number'],
+        ['Is this a Google page?', t('The address says {0}. Why would a wedding card website need your Gmail password? Close the page.', weddingDomain), `${weddingDomain}/preview`],
+        ['What could I lose?', verified
+          ? 'Someone could use your password and one-time code to get into your email. Keep both private.'
+          : 'You skipped two-step verification. Someone who gets your password could get into your email.',
+          verified ? 'Gmail password and verification code' : 'Gmail password · Two-step verification off']
+      ];
+      const cyberWall = createWallCheck(10, weddingLink, 'From the wedding card designer',
+        'Close the page and call the designer using a number you trust.');
+      reviewConditions(10, 'Check the sign-in page', clues,
+        `${onCall}${icon('padlock')}<h1>Card preview</h1>
+          <ul class="call-notes">${clues.map(([, , detail]) => `<li>${detail}</li>`).join('')}</ul>
+          <small>You can leave without signing in.</small>`, goBack, cyberWall);
+    }
+
+    function goBack() {
+      earned.add('wedding');
+      show(10, 'chat wedding-chat success wedding-won', 'happy', 'I closed the page. Let’s call the designer!', {
+        screen: `${onCall}${designer}
+          <div class="messages">${samples}
+            <div class="safe-return">${icon('shield')}<h2>Fake page closed!</h2>
+              <p>${t(retrying ? 'You spotted the trick this time!' : 'You kept your password safe.')} ${t('Call the number on your receipt.')}</p>
+              <strong>${t('+{0} points', awards.wedding)}</strong>
+            </div>
+          </div>`,
+        // On tablets, Continue can appear under the previous button during a double-click.
+        after: event => { if (event.detail < 2) results(); }
+      });
+    }
+
+    function exposed() {
+      retrying = true;
+      show(10, 'danger card-exposed', 'scared', 'Oh no! That sign-in page was fake!', {
+        screen: `${hacker}<h1>They tricked me!</h1>
+          <p>${verified ? 'The scammer got my game email, password and verification code.'
+            : 'The scammer got my game email and password.'}</p>
+          <strong>0 points this time<br>Nothing left the game.</strong>
+          <p>In real life, go straight to your Google Account. Change your password right away. Sign out of devices you don’t know.</p>`,
+        after: preview
+      });
+      find('.next').innerHTML = `<svg viewBox="0 0 28 28" aria-hidden="true">
+        <path d="M4 11A10.5 10.5 0 1 1 6 21M4 4V11H11"/></svg>${t('Retry')}`;
+    }
+  }
+
+  function success(key) {
+    earned.add(key);
+    const scenes = {
+      password: [2, 'My password passed all six checks!', 'Strong password', verification],
+      verification: [3, 'Now I need a code and my password.', 'Two-step verification is on', inbox],
+      report: [5, 'I checked the link and reported the email.', 'Fake prize spotted!', moneyRequest],
+      whatsapp: [6, 'One call helped me keep my ₹1,000!', 'Fake request reported', videoStory],
+      safety: [8, 'I reported the threats and asked for help.', 'You took both safe steps', digitalArrest],
+      arrest: [9, 'I hung up and reported the fake officer.', 'You kept your money safe', weddingCards]
+    };
+    const [stage, line, title, after] = scenes[key];
+    show(stage, 'success ' + key + '-won', 'happy', line, {
+      screen: `${key === 'report' ? `<div class="blocked">${icon('envelope')}</div>` : ''}
+        ${icon('shield')}<h1>${title}</h1>
+        ${key === 'report' ? '<p>A fake message that tries to steal your details is called phishing.</p>' : ''}
+        ${key === 'whatsapp' ? '<p>You called Rahul’s mother and reported the scam.</p>' : ''}
+        ${key === 'arrest' ? '<p>In India, report scams at cybercrime.gov.in. If you lost money, call 1930 right away. This game sends no report.</p>' : ''}
+        <strong>${t('+{0} points', awards[key])}</strong>`,
+      after
+    });
+  }
+
+  function results() {
+    function lesson(key, title, advice) {
+      const isCall = key === 'decline';
+      const earnedPoints = isCall ? callPoints() : pointsFor(key);
+      const possible = isCall ? awards.decline + awards.inspectedDecline : awards[key];
+      return `<dt>${title}<b>${earnedPoints} / ${possible}</b></dt><dd>${advice}</dd>`;
+    }
+    show(stages.length, 'results', 'happy', 'We did it! Let’s see what we learned.', {
+      note: `<h1>Your score</h1>
+        <div class="total">${score()} / ${maximum}</div>
+        <h2>What to remember</h2>
+        <dl>
+          ${lesson('password', 'Strong password', 'Use a different long password for each account.')}
+          ${lesson('verification', 'Two-step verification', earned.has('verification')
+            ? 'Keep your sign-in code private.'
+            : 'You skipped this step. A code adds protection if someone gets your password.')}
+          ${lesson('report', 'Fake prize email', 'Check the offer in the app. Report the fake email.')}
+          ${lesson('whatsapp', 'Money request', 'Call your friend on a saved number before sending money.')}
+          ${lesson('decline', earned.has('decline') ? 'Video call declined' : 'Video call answered',
+            t('Decline the stranger’s call for {0} points. Check the clues first for {1} more.', awards.decline, awards.inspectedDecline))}
+          ${lesson('safety', 'Blackmail', 'Save the threats, report them and tell someone you trust.')}
+          ${lesson('arrest', 'Fake police call', 'Hang up. Don’t pay. Report the caller.')}
+          ${lesson('wedding', 'Wedding card link', 'Close the fake sign-in page. Call the designer on a number you trust.')}
+        </dl>
+        <button id="replay">Play again</button><a href="index.html">Return to Simulation Lab</a>`
+    });
+    find('#replay').onclick = chooseLanguage;
+  }
+
+  chooseLanguage();
+})();
