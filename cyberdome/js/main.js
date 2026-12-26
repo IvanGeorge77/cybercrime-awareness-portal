@@ -37,18 +37,23 @@
     var collapseBtn = document.getElementById('cd-collapse-btn');
     if (!sidebar) return;
 
+    var content = document.querySelector('.cd-main-wrap');
     function closeDrawer() {
+      if (!document.body.classList.contains('cd-nav-open')) return;
       document.body.classList.remove('cd-nav-open');
-      if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
+      content.inert = false;
+      menuBtn.setAttribute('aria-expanded', 'false');
+      menuBtn.focus({ preventScroll: true });
     }
-    if (menuBtn) {
-      menuBtn.addEventListener('click', function () {
-        var open = document.body.classList.toggle('cd-nav-open');
-        menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      });
-    }
-    if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
-    if (backdrop) backdrop.addEventListener('click', closeDrawer);
+    menuBtn.addEventListener('click', function () {
+      document.body.classList.add('cd-nav-open');
+      menuBtn.setAttribute('aria-expanded', 'true');
+      content.inert = true;
+      closeBtn.focus({ preventScroll: true });
+    });
+    window.matchMedia('(min-width: 901px)').addEventListener('change', closeDrawer);
+    closeBtn.addEventListener('click', closeDrawer);
+    backdrop.addEventListener('click', closeDrawer);
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') closeDrawer();
     });
@@ -56,19 +61,24 @@
       link.addEventListener('click', closeDrawer);
     });
 
-    if (collapseBtn) {
-      if (storageGet(COLLAPSE_KEY) === '1' && window.matchMedia('(min-width: 901px)').matches) {
-        document.body.classList.add('cd-sidebar-collapsed');
-        collapseBtn.setAttribute('aria-expanded', 'false');
-      } else {
-        collapseBtn.setAttribute('aria-expanded', document.body.classList.contains('cd-sidebar-collapsed') ? 'false' : 'true');
-      }
-      collapseBtn.addEventListener('click', function () {
-        var collapsed = document.body.classList.toggle('cd-sidebar-collapsed');
-        collapseBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-        storageSet(COLLAPSE_KEY, collapsed ? '1' : '0');
-      });
+    // Preserve a name and a tooltip when only the icons are visible.
+    sidebar.querySelectorAll('.cd-brand-link, .cd-nav-link').forEach(function (link) {
+      var label = link.textContent.trim().replace(/\s+/g, ' ');
+      link.setAttribute('aria-label', label);
+      link.title = label;
+    });
+    function setCollapsed(collapsed) {
+      document.body.classList.toggle('cd-sidebar-collapsed', collapsed);
+      collapseBtn.setAttribute('aria-expanded', String(!collapsed));
+      collapseBtn.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+      collapseBtn.setAttribute('aria-label', collapseBtn.title);
     }
+    setCollapsed(storageGet(COLLAPSE_KEY) === '1');
+    collapseBtn.addEventListener('click', function () {
+      var collapsed = !document.body.classList.contains('cd-sidebar-collapsed');
+      setCollapsed(collapsed);
+      storageSet(COLLAPSE_KEY, collapsed ? '1' : '0');
+    });
 
     /* Expandable submenus */
     sidebar.querySelectorAll('.cd-submenu-toggle').forEach(function (btn) {
@@ -79,7 +89,7 @@
         btn.setAttribute('aria-expanded', open ? 'true' : 'false');
       });
       /* Auto-open the submenu that contains the active page */
-      if (item.querySelector('.cd-nav-link.cd-active')) {
+      if (item.querySelector('.cd-submenu .cd-nav-link.cd-active')) {
         item.classList.add('is-open');
         btn.setAttribute('aria-expanded', 'true');
       }
@@ -103,6 +113,29 @@
         if (toggle) toggle.setAttribute('aria-expanded', 'true');
       }
     }
+  }
+
+  function initLessonProgress() {
+    var track = document.querySelector('.cd-segments');
+    var count = document.querySelector('.cd-lesson-count');
+    if (!track || !count) return;
+    var keys = Array.from(document.querySelectorAll('#cd-submenu-learn a'), function (link) {
+      return 'cd_learn_complete_' + link.pathname.split('/').pop().replace(/\.html$/, '');
+    });
+    function refresh() {
+      var done = keys.filter(function (key) { return storageGet(key) !== null; }).length;
+      track.replaceChildren();
+      keys.forEach(function (_, i) {
+        var segment = document.createElement('span');
+        if (i < done) segment.className = 'filled';
+        track.appendChild(segment);
+      });
+      count.textContent = done + ' of ' + keys.length + ' lessons';
+    }
+    refresh();
+    window.addEventListener('storage', refresh);
+    window.addEventListener('pageshow', refresh);
+    document.addEventListener('cd-progress-change', refresh);
   }
 
   function initBestBadges() {
@@ -137,6 +170,7 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     initSidebar();
+    initLessonProgress();
     initBestBadges();
     initQuizLast();
     initYear();

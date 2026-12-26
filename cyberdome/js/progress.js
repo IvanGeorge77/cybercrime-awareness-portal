@@ -119,6 +119,7 @@
     if (confirmBtn) {
       confirmBtn.addEventListener('click', function () {
         RESET_KEYS.forEach(storageRemove);
+        document.dispatchEvent(new Event('cd-progress-change'));
         confirmBox.classList.add('hidden');
         resetBtn.setAttribute('aria-expanded', 'false');
         render();

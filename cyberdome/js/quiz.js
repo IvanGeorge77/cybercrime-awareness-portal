@@ -389,13 +389,13 @@ function initQuiz() {
 
     const scoreDisplay = document.getElementById('final-score');
     const statsHtml = `
-      <div id="quiz-stats" style="margin:1rem 0; font-size:1rem; color:var(--text-muted);">
+      <div id="quiz-stats" style="margin:1rem 0; font-size:1rem; color:var(--cd-text-secondary);">
         <div><strong>Total Questions:</strong> ${quizQuestions.length}</div>
-        <div><strong>Correct Answers:</strong> <span style="color:#6ee7b7;">${correctCount}</span></div>
-        <div><strong>Incorrect Answers:</strong> <span style="color:#fca5a5;">${incorrectCount}</span></div>
+        <div><strong>Correct Answers:</strong> <span style="color:var(--cd-success);">${correctCount}</span></div>
+        <div><strong>Incorrect Answers:</strong> <span style="color:var(--cd-danger);">${incorrectCount}</span></div>
         <div><strong>Final Score:</strong> ${score}</div>
         <div><strong>Percentage:</strong> ${pct}%</div>
-        <div><strong>Performance:</strong> <span style="color:#64ffda; font-weight:600;">${getPerformance(pct)}</span></div>
+        <div><strong>Performance:</strong> <span style="color:var(--cd-primary); font-weight:600;">${getPerformance(pct)}</span></div>
       </div>
     `;
     scoreDisplay.insertAdjacentHTML('afterend', statsHtml);
@@ -427,7 +427,7 @@ function initQuiz() {
         <div class="explanation">${escapeHtml(q.explanation)}</div>
       `;
       if (isCorrect) item.style.borderLeft = '4px solid #059669';
-      else item.style.borderLeft = '4px solid var(--danger)';
+      else item.style.borderLeft = '4px solid var(--cd-danger)';
 
       reviewList.appendChild(item);
     });

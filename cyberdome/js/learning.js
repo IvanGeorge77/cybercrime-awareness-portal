@@ -34,6 +34,7 @@
     if (!slug) return;
     if (!isComplete(slug)) storageSet('cd_learn_complete_' + slug, new Date().toISOString());
     paintStatus();
+    document.dispatchEvent(new Event('cd-progress-change'));
   }
 
   function paintStatus() {
