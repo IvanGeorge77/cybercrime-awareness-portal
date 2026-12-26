@@ -346,7 +346,6 @@ button { font: inherit; cursor: pointer; }
 .cd-footer a:hover { text-decoration: underline; }
 .cd-footer-brand { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.7rem; }
 .cd-footer-brand .cd-brand-icon { width: 36px; height: 36px; }
-.cd-footer-brand-name { color: var(--cd-sidebar); font-weight: 800; letter-spacing: 0.05em; font-size: 1.05rem; }
 .cd-footer-bottom {
   border-top: 1px solid var(--cd-border); padding: 0.9rem 1.5rem; text-align: center; font-size: 0.85rem;
 }
