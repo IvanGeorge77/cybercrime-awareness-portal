@@ -115,4 +115,4 @@ The [live portal](https://cybercrime-awareness-portal.pages.dev/) serves the con
 - Complete a lesson, reload and confirm that both progress displays update.
 - Open the game in both languages. Finish a run and check that the best score appears on My Progress.
 - Submit the quiz, review the explanations and restart it. Test progress reset in a separate browser profile to preserve your own record.
-heloooooo
+
