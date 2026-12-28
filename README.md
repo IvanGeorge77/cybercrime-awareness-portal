@@ -104,7 +104,8 @@ cyberdome/                 Static site root
 docs/images/               README screenshots
 ```
 
-## Hosting on Cloudflare Pages
+## Hosting on Cloudflare Pages.
+s
 
 The [live portal](https://cybercrime-awareness-portal.pages.dev/) serves the contents of `cyberdome/` at the site root. For a deployment from the repository root, use `cyberdome` as the output directory. The files are ready to serve without compilation. Keep the subdirectories intact so links, scripts, illustrations and fonts resolve correctly.
 
