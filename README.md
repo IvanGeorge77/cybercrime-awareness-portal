@@ -60,7 +60,7 @@ The sidebar counts **six lessons**. The overall percentage counts **eight activi
 
 ```mermaid
 flowchart TD
-    L[Pass a lesson check or mark it complete] -->|Completion date| S[(Browser localStorage)]
+    L[Read the lesson and pass its quiz] -->|Completion date| S[(Browser localStorage)]
     G[Finish the game] -->|Best score| S
     Q[Submit the quiz] -->|Latest result| S
     S --> N[Sidebar — lessons out of 6]

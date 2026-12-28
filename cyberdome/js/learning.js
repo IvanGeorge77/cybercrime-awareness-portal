@@ -2,8 +2,7 @@
    CyberDome – Learning Hub interactions
    Lesson completion is stored per lesson in this browser only:
      cd_learn_complete_<slug> = ISO date string of completion
-   A lesson is marked complete when the student either passes its knowledge
-   check (all questions correct) or presses "Mark lesson as complete".
+   Completion requires viewing the lesson sections and passing the knowledge check.
    The Learning Hub overview shows each lesson's status from the same keys,
    which progress.js also reads. No accounts or server are involved.
    ========================================================================== */
@@ -61,14 +60,7 @@
         el.textContent = 'Lesson completed' + (completionDate(slug) ? ' on ' + formatDate(completionDate(slug)) : '') + '. Well done — this is saved in your My Progress page.';
       } else {
         el.classList.remove('is-complete');
-        el.textContent = 'This lesson is not marked complete yet. Read it through, try the knowledge check, then mark it complete.';
-      }
-    });
-    document.querySelectorAll('[data-mark-complete]').forEach(function (btn) {
-      var slug = btn.getAttribute('data-mark-complete');
-      if (isComplete(slug)) {
-        btn.disabled = true;
-        btn.textContent = '✓ Lesson complete';
+        el.textContent = 'Read each section and pass the quiz to complete this lesson.';
       }
     });
   }
@@ -77,6 +69,45 @@
     document.querySelectorAll('[data-knowledge-check]').forEach(function (form) {
       var slug = form.getAttribute('data-lesson-slug');
       var feedback = form.querySelector('[data-check-feedback]');
+      var passed = false;
+      var unread = new Set();
+      var readingStatus = document.createElement('p');
+      readingStatus.setAttribute('role', 'status');
+
+      function updateCompletion() {
+        if (!passed) return;
+        if (unread.size) {
+          var heading = unread.values().next().value.querySelector('h2');
+          var link = document.createElement('a');
+          link.href = '#' + heading.id;
+          link.textContent = heading.textContent;
+          readingStatus.replaceChildren('Quiz passed. Finish reading the lesson, starting with ', link, '.');
+          return;
+        }
+        if (!isComplete(slug)) markComplete(slug);
+        readingStatus.textContent = isComplete(slug)
+          ? 'Lesson completed and saved in My Progress.'
+          : 'Lesson completed. Your browser could not save your progress.';
+      }
+
+      // Track sections as they come into view, without a timer or an extra click.
+      if (!isComplete(slug) && 'IntersectionObserver' in window) {
+        var observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            unread.delete(entry.target);
+            observer.unobserve(entry.target);
+          });
+          updateCompletion();
+        });
+        form.closest('article').querySelectorAll('section').forEach(function (section) {
+          if (!section.contains(form)) {
+            unread.add(section);
+            observer.observe(section);
+          }
+        });
+      }
+
       form.addEventListener('submit', function (event) {
         event.preventDefault();
         var fieldsets = form.querySelectorAll('fieldset[data-correct]');
@@ -95,29 +126,23 @@
           feedback.className = 'learn-check-feedback ' + (allCorrect ? 'is-pass' : 'is-fail');
           feedback.innerHTML = '<strong>' + (allCorrect ? 'Knowledge check passed' : 'Knowledge check: ' + correctCount + ' of ' + fieldsets.length + ' correct') + '.</strong>' +
             '<ul>' + lines.join('') + '</ul>' +
-            (allCorrect
-              ? '<p>This lesson has been marked complete and saved in this browser.</p>'
-              : '<p>Review the lesson sections above and try again — there is no penalty for retrying.</p>');
+            (allCorrect ? '' : '<p>Review the lesson sections above and try again. There is no penalty for retrying.</p>');
           feedback.classList.remove('hidden');
         }
-        if (allCorrect) markComplete(slug);
-      });
-    });
-  }
-
-  function initMarkButtons() {
-    document.querySelectorAll('[data-mark-complete]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        markComplete(btn.getAttribute('data-mark-complete'));
+        if (allCorrect) {
+          passed = true;
+          if (feedback) feedback.appendChild(readingStatus);
+          updateCompletion();
+        }
       });
     });
   }
 
   document.addEventListener('DOMContentLoaded', function () {
     initKnowledgeChecks();
-    initMarkButtons();
     paintStatus();
     /* Expose slug list for consistency checks/debugging (read-only use). */
     window.CD_LESSON_SLUGS = LESSON_SLUGS;
   });
+  window.addEventListener('pageshow', paintStatus);
 })();
