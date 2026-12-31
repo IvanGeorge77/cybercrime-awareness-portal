@@ -1,5 +1,12 @@
 // English game text is the lookup key. Keep this file local so the game works offline.
 const stickmanMalayalam = Object.freeze({
+  "Next": "അടുത്തത്",
+  "Next scene": "അടുത്ത രംഗം",
+  "Results": "ഫലം",
+  "Practice score": "പരിശീലന സ്കോർ",
+  "{0} · Skipped": "{0} · ഒഴിവാക്കി",
+  "Let’s review the scenes!": "രംഗങ്ങൾ ഒന്ന് ഓർത്തുനോക്കാം!",
+  "You skipped a scored scene. This run won’t change your saved progress.": "പോയിന്റുള്ള ഒരു രംഗം ഒഴിവാക്കി. ഈ കളി നിങ്ങളുടെ സേവ് ചെയ്ത പുരോഗതിയെ ബാധിക്കില്ല.",
   "Scene 16 · Traffic challan": "രംഗം 16 · ട്രാഫിക് ചലാൻ",
   "A traffic fine? What did I do?": "ട്രാഫിക് പിഴയോ? ഞാൻ എന്താ ചെയ്തത്?",
   "Traffic Notice": "ട്രാഫിക് അറിയിപ്പ്",

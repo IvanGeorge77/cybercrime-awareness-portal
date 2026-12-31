@@ -72,6 +72,8 @@ flowchart TD
 
 For example, completing three lessons and finishing the game gives **3 of 6 lessons** in the sidebar and **50% overall**. Replaying the game can improve the best score. Scores from the previous 250-point edition appear separately and still count as a completed game. Retaking the quiz replaces the previous quiz result.
 
+Use **Next** in the game header to move through scenes during a demonstration. Skipping an unfinished scored scene makes that run a practice run. You can review points earned, but the run does not count towards completion or change your saved best score.
+
 Progress stays in the current browser profile for this site. There is no account or cross-device sync. The local preview and the hosted site have separate records. On a shared computer, use **My Progress → Reset progress** to clear the saved learning record before another student starts.
 
 ## Run locally

@@ -2,9 +2,24 @@
   'use strict';
 
   const scene = document.querySelector('#scene');
-  const stages = ['Introduction', 'Password', 'Two-step verification', 'New email', 'Investigation',
-    'Scene 9 · WhatsApp', 'Scene 10 · Video call', 'Scene 11 · Online blackmail', 'Scene 12 · Digital arrest',
-    'Scene 13 · Wedding cards', 'Scene 14 · KYC message', 'Scene 15 · Courier call', 'Scene 16 · Traffic challan'];
+  // Each header step has its own entry point, independent of the current dialogue.
+  const stages = [
+    { title: 'Introduction', start: intro },
+    { title: 'Password', start: password, award: 'password' },
+    { title: 'Two-step verification', start: verification, award: 'verification' },
+    { title: 'New email', start: inbox },
+    { title: 'Investigation', start: inspect, award: 'report' },
+    { title: 'Scene 9 · WhatsApp', start: moneyRequest, award: 'whatsapp' },
+    { title: 'Scene 10 · Video call', start: videoStory, award: 'decline' },
+    { title: 'Scene 11 · Online blackmail', start: () => videoStory('threat'), award: 'safety' },
+    { title: 'Scene 12 · Digital arrest', start: digitalArrest, award: 'arrest' },
+    { title: 'Scene 13 · Wedding cards', start: weddingCards, award: 'wedding' },
+    { title: 'Scene 14 · KYC message', start: kycMessage, award: 'kyc' },
+    { title: 'Scene 15 · Courier call', start: courierCall, award: 'courier' },
+    { title: 'Scene 16 · Traffic challan', start: trafficChallan, award: 'challan' }
+  ];
+  const nextScene = document.querySelector('#next-scene');
+  const skipped = new Set();
   document.querySelector('.track').innerHTML = '<i></i>'.repeat(stages.length);
   // Award each safe outcome once. Longer checks and multi-step decisions earn more.
   const awards = {
@@ -56,6 +71,23 @@
     document.querySelector('#score-label').textContent = t('Score');
   }
 
+  function updateNavigation(stage, finished) {
+    nextScene.hidden = !stage || finished;
+    nextScene.onclick = null;
+    if (nextScene.hidden) return;
+
+    const current = stages[stage - 1];
+    const following = stages[stage];
+    nextScene.querySelector('span').textContent = t(following ? 'Next' : 'Results');
+    nextScene.title = following ? t('Next scene') + ' · ' + t(following.title) : t('See my score');
+    nextScene.setAttribute('aria-label', nextScene.title);
+    nextScene.onclick = () => {
+      if (current.award && !earned.has(current.award)) skipped.add(current.award);
+      if (following) following.start();
+      else results();
+    };
+  }
+
   function clearPassword() {
     const field = find('#password');
     if (field) {
@@ -76,9 +108,10 @@
   function show(stage, layout, pose, line, { screen = '', note = '', after, extra = '' } = {}) {
     clearPassword();
     document.querySelector('#score').textContent = score();
-    const title = stage ? t(stages[stage - 1]) : '';
+    updateNavigation(stage, layout === 'results');
+    const title = stage ? t(stages[stage - 1].title) : '';
     document.querySelector('#stage').textContent = layout === 'results'
-      ? t('Adventure complete') : !stage || stage >= 6 ? title
+      ? t(skipped.size ? 'Practice score' : 'Adventure complete') : !stage || stage >= 6 ? title
         : t('Stage {0} of {1} · {2}', stage, stages.length, title);
     document.querySelectorAll('.track i').forEach((bar, i) => {
       bar.className = i < stage ? 'filled' : '';
@@ -158,6 +191,7 @@
   function chooseLanguage() {
     setLanguage('en');
     earned.clear();
+    skipped.clear();
     show(0, 'intro language', 'greet',
       'Choose your language<br><span lang="ml">ഭാഷ തിരഞ്ഞെടുക്കൂ</span>');
     find('.player').insertAdjacentHTML('beforeend', `
@@ -869,7 +903,7 @@
     review();
   }
 
-  function videoStory() {
+  function videoStory(entry) {
     let inspected = false;
     const avatar = `<svg class="avatar" viewBox="0 0 100 100" aria-hidden="true">
       <circle cx="50" cy="50" r="48" fill="#e2ddff"/>
@@ -884,6 +918,8 @@
       <div class="threat-text">I took pictures of you on the call. Pay me now or I’ll send a fake private photo of you to your family!</div>
       <div class="warning-tile"><b aria-hidden="true">!</b>Image hidden</div>`;
     const completed = new Set();
+
+    if (entry === 'threat') return blackmail(!earned.has('decline'));
 
     show(7, 'browsing', 'hold', 'Who’s Mira? I don’t know her.', {
       screen: `<h1>My feed</h1>
@@ -1659,7 +1695,7 @@
     });
   }
 
-  function results() {
+  function saveBestScore() {
     try {
       // The earlier edition was scored out of 250. Keep that record on its own scale.
       const key = 'cd_sim_stickman_best_275';
@@ -1668,16 +1704,23 @@
     } catch {
       // The game can still finish when browser storage is disabled.
     }
+  }
+
+  function results() {
+    const practice = skipped.size > 0;
+    if (!practice) saveBestScore();
 
     function lesson(key, title, advice) {
       // Some lessons combine separate decisions into one score.
       const keys = Array.isArray(key) ? key : [key];
       const earnedPoints = keys.reduce((sum, id) => sum + pointsFor(id), 0);
       const possible = keys.reduce((sum, id) => sum + awards[id], 0);
-      return `<dt>${title}<b>${earnedPoints} / ${possible}</b></dt><dd>${advice}</dd>`;
+      const label = skipped.has(keys[0]) ? t('{0} · Skipped', t(title)) : title;
+      return `<dt>${label}<b>${earnedPoints} / ${possible}</b></dt><dd>${advice}</dd>`;
     }
-    show(stages.length, 'results', 'happy', 'We did it! Let’s see what we learned.', {
-      note: `<h1>Your score</h1>
+    show(stages.length, 'results', 'happy', practice ? 'Let’s review the scenes!' : 'We did it! Let’s see what we learned.', {
+      note: `<h1>${practice ? 'Practice score' : 'Your score'}</h1>
+        ${practice ? '<p>You skipped a scored scene. This run won’t change your saved progress.</p>' : ''}
         <div class="total">${score()} / ${maximum}</div>
         <h2>What to remember</h2>
         <dl>
@@ -1687,7 +1730,7 @@
             : 'You skipped this step. A code adds protection if someone gets your password.')}
           ${lesson('report', 'Fake prize email', 'Check the offer in the app. Report the fake email.')}
           ${lesson('whatsapp', 'Money request', 'Call your friend on a saved number before sending money.')}
-          ${lesson(['decline', 'inspectedDecline'], earned.has('decline') ? 'Video call declined' : 'Video call answered',
+          ${lesson(['decline', 'inspectedDecline'], skipped.has('decline') ? 'Video call' : earned.has('decline') ? 'Video call declined' : 'Video call answered',
             t('Decline the stranger’s call for {0} points. Check the clues first for {1} more.', awards.decline, awards.inspectedDecline))}
           ${lesson('safety', 'Blackmail', 'Save the threats, report them and tell someone you trust.')}
           ${lesson('arrest', 'Fake police call', 'Hang up. Don’t pay. Report the caller.')}
