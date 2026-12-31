@@ -12,11 +12,12 @@
   ];
 
   var SIMULATIONS = [
-    { name: 'Stickman Adventure', href: '../simulations/stickman-game.html', key: 'cd_sim_stickman_best' },
+    { name: 'Stickman Adventure', href: '../simulations/stickman-game.html', key: 'cd_sim_stickman_best_275', previousKey: 'cd_sim_stickman_best' },
   ];
 
   var RESET_KEYS = [
     'cd_sim_stickman_best',
+    'cd_sim_stickman_best_275',
     'cd_quiz_last_score',
     'cd_quiz_last_total',
     'cd_quiz_last_pct',
@@ -58,11 +59,14 @@
 
     var simsAttempted = 0;
     var simRows = SIMULATIONS.map(function (sim) {
-      var best = scoreText(sim.key, ' / 250');
-      var attempted = best !== null;
+      var best = scoreText(sim.key, ' / 275');
+      var previous = scoreText(sim.previousKey, ' / 250');
+      var attempted = best !== null || previous !== null;
       if (attempted) simsAttempted++;
       return '<tr><td><a href="' + sim.href + '">' + escapeText(sim.name) + '</a></td><td>' +
-        (attempted ? '<strong>Best score: ' + escapeText(best) + '</strong>' : '<span class="cd-status-pill">Not attempted yet</span>') + '</td></tr>';
+        (best !== null ? '<strong>Best score: ' + escapeText(best) + '</strong>' : '') +
+        (previous !== null ? '<div>Previous edition: ' + escapeText(previous) + '</div>' : '') +
+        (!attempted ? '<span class="cd-status-pill">Not attempted yet</span>' : '') + '</td></tr>';
     }).join('');
 
     var qScore = storageGet('cd_quiz_last_score');

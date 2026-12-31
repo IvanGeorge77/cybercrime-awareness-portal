@@ -907,7 +907,14 @@ dd { font-size: 15px; }
 }
 
 /* Scenes 10–11: fictional video call and online blackmail. */
-.track i { width: clamp(19px, calc(10vw - 86px), 34px); }
+.track i { width: clamp(16px, calc(10vw - 86px), 32px); }
+@media (min-width: 681px) {
+  .progress { max-width: min(44vw, 490px); }
+  .track i { min-width: 0; }
+}
+@media (min-width: 1061px) and (max-width: 1380px) {
+  .progress { position: static; transform: none; flex: 1; min-width: 0; }
+}
 .avatar { width: 110px; margin: 0 auto; border-radius: 50%; }
 .stranger { display: flex; align-items: center; gap: 10px; text-align: left; }
 .stranger .avatar { width: 46px; margin: 0; }
@@ -1550,4 +1557,60 @@ html[lang="ml"] {
   html[lang="ml"] #scene.couple .partner { flex-direction: row; }
   html[lang="ml"] #scene.couple .actor { width: 30%; }
   html[lang="ml"] #scene.couple .speech { width: 70%; }
+}
+
+/* Scene 16 • the WhatsApp attachment and the independent vehicle check. */
+.challan:not(.chat) .screen { text-align: center; overflow-wrap: anywhere; }
+.challan .choices { flex-direction: column; }
+.challan .choices button, .challan-clues button { scroll-margin-block: 12px; }
+.challan .choices button { min-height: 40px; }
+.challan .portrait { flex: none; background: #ffe691; color: var(--ink); font-weight: 900; }
+.challan .messages { padding-block: 12px; }
+.challan .messages b:first-child { margin: 0 0 3px; }
+.challan .messages p:has(.apk-file) { display: flex; align-items: flex-end; justify-content: space-between; }
+.challan-notice, .challan-finding {
+  background: #e4fff4;
+  border: 2px solid #086452;
+  border-radius: 15px;
+  padding: 14px;
+  color: #075141;
+}
+.challan-notice { text-align: left; animation: notify .4s backwards; }
+.challan-notice h1 { margin-block: 6px; }
+.apk-file { display: flex; align-items: center; justify-content: center; gap: 10px; text-align: left; }
+.apk-file svg { width: 38px; flex: none; }
+.apk-file small { display: block; color: #475772; }
+.challan-clues { padding: 12px; display: grid; gap: 6px; }
+.challan-clues button {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  color: var(--ink); background: white; text-align: left; padding: 6px 10px;
+  border: 1px dashed #577394; border-radius: 8px; box-shadow: none;
+  font-size: 14px; min-height: 38px;
+}
+.challan-clues button::after { content: '+'; color: var(--blue); font-size: 18px; }
+.challan-clues button:enabled:hover { background: #e0eeff; box-shadow: none; }
+.challan-clues button[aria-pressed=true]:enabled { background: #ffec95; border-style: solid; }
+.challan-clues button[aria-pressed=true]::after { content: '✓'; color: #075848; }
+.challan-finding { margin: 0 12px 12px; padding: 10px; font-size: 14px; }
+.challan-finding p { margin-top: 4px; }
+.challan-tag { font-weight: 700; background: #ffeba4; color: var(--ink); padding: 5px 10px; border-radius: 12px; align-self: center; }
+.challan-url { background: #e6f3ff; border-radius: 8px; padding: 9px 2px; font-size: 15px; }
+.challan-plate { letter-spacing: .12em; border: 2px solid; border-left: 10px solid var(--blue); border-radius: 5px; padding: 6px 10px; align-self: center; }
+#report-challan { margin: 8px 14px; background: var(--green); }
+#allow-challan { background: white; color: var(--ink); }
+#allow-challan:hover { background: #ffebe7; }
+.challan-leak { display: grid; justify-items: center; }
+.challan-leak span { background: #fff; color: var(--ink); padding: 7px 12px; border-radius: 10px; animation: notify .4s .8s backwards; }
+.challan-leak b { color: #ffdc64; animation: arrive .5s 1.3s backwards; }
+.challan-leak b::before { content: '↓'; display: block; font-size: 26px; }
+.challan.danger .hacker { width: 40%; }
+.challan.danger .screen { gap: 12px; }
+@media (max-width: 680px) {
+  #scene.challan { gap: 14px; padding-top: 12px; }
+  .challan .chat-header h1 { font-size: 17px; }
+  .challan .chat-header { padding: 8px 10px; }
+  .challan .screen { gap: 12px; }
+  .challan.chat .screen { gap: 0; }
+  .challan .choices button { min-height: 44px; }
+  .challan-clues button { min-height: 44px; }
 }
