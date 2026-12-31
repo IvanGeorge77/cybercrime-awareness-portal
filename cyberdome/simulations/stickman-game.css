@@ -1575,58 +1575,149 @@ html[lang="ml"] {
   html[lang="ml"] #scene.couple .speech { width: 70%; }
 }
 
-/* Scene 16 • the WhatsApp attachment and the independent vehicle check. */
-.challan:not(.chat) .screen { text-align: center; overflow-wrap: anywhere; }
-.challan .choices { flex-direction: column; }
-.challan .choices button, .challan-clues button { scroll-margin-block: 12px; }
-.challan .choices button { min-height: 40px; }
-.challan .portrait { flex: none; background: #ffe691; color: var(--ink); font-weight: 900; }
-.challan .messages { padding-block: 12px; }
-.challan .messages b:first-child { margin: 0 0 3px; }
-.challan .messages p:has(.apk-file) { display: flex; align-items: flex-end; justify-content: space-between; }
-.challan-notice, .challan-finding {
-  background: #e4fff4;
-  border: 2px solid #086452;
-  border-radius: 15px;
-  padding: 14px;
-  color: #075141;
+.incoming-cousin .mother :is(.bun, .glasses) { display: none; }
+.incoming-cousin .mother .dress { fill: #8ed8bc; }
+.incoming-cousin .mother .neckwear { fill: #0c9e87; }
+.incoming-cousin.answering .mother :is(.phone-arm,.mini) { animation: none; transform: rotate(-27deg); }
+.incoming-cousin.answering .friend .phone-arm { animation: none; }
+.incoming-cousin.answering .friend .mini { animation: shake .18s 5; }
+
+/* The challan arrives at home, then the story follows the phone overnight. */
+#scene.fine-room { display: grid; grid-template-columns: 1.5fr 1fr; gap: 5%; max-width: 1100px; }
+.fine-picture svg { display: block; width: 100%; }
+.fine-story { display: grid; gap: 16px; justify-items: start; font-size: 18px; }
+.fine-story h1 { font: bold clamp(28px, 3.5vw, 46px)/1.15 var(--hand); }
+.fine-story .next { display: flex; align-items: center; gap: 10px; }
+.fine-time { background: #ffe89e; border-radius: 6px; padding: 5px 12px; color: var(--ink); width: fit-content; transform: rotate(-2deg); }
+.fine-rings { display: none; }
+main:has(.fine-evening) .doodles { display: none; }
+#scene.fine-evening .fine-picture {
+  background: #fff1d8;
+  border: 5px solid var(--ink);
+  border-radius: 30px;
+  overflow: hidden;
+  container-type: size;
+  height: min(74vw, max(320px, calc(100svh - var(--bar) - 148px)));
 }
-.challan-notice { text-align: left; animation: notify .4s backwards; }
-.challan-notice h1 { margin-block: 6px; }
-.apk-file { display: flex; align-items: center; justify-content: center; gap: 10px; text-align: left; }
-.apk-file svg { width: 38px; flex: none; }
-.apk-file small { display: block; color: #475772; }
-.challan-clues { padding: 12px; display: grid; gap: 6px; }
-.challan-clues button {
-  display: flex; align-items: center; justify-content: space-between; gap: 6px;
-  color: var(--ink); background: white; text-align: left; padding: 6px 10px;
-  border: 1px dashed #577394; border-radius: 8px; box-shadow: none;
-  font-size: 14px; min-height: 38px;
+#scene.fine-evening .fine-picture svg { overflow: visible; height: 100%; }
+@container (aspect-ratio < 2.05) {
+  .fine-furniture { display: none; }
 }
-.challan-clues button::after { content: '+'; color: var(--blue); font-size: 18px; }
-.challan-clues button:enabled:hover { background: #e0eeff; box-shadow: none; }
-.challan-clues button[aria-pressed=true]:enabled { background: #ffec95; border-style: solid; }
-.challan-clues button[aria-pressed=true]::after { content: '✓'; color: #075848; }
-.challan-finding { margin: 0 12px 12px; padding: 10px; font-size: 14px; }
-.challan-finding p { margin-top: 4px; }
-.challan-tag { font-weight: 700; background: #ffeba4; color: var(--ink); padding: 5px 10px; border-radius: 12px; align-self: center; }
-.challan-url { background: #e6f3ff; border-radius: 8px; padding: 9px 2px; font-size: 15px; }
-.challan-plate { letter-spacing: .12em; border: 2px solid; border-left: 10px solid var(--blue); border-radius: 5px; padding: 6px 10px; align-self: center; }
-#report-challan { margin: 8px 14px; background: var(--green); }
-#allow-challan { background: white; color: var(--ink); }
-#allow-challan:hover { background: #ffebe7; }
-.challan-leak { display: grid; justify-items: center; }
-.challan-leak span { background: #fff; color: var(--ink); padding: 7px 12px; border-radius: 10px; animation: notify .4s .8s backwards; }
-.challan-leak b { color: #ffdc64; animation: arrive .5s 1.3s backwards; }
-.challan-leak b::before { content: '↓'; display: block; font-size: 26px; }
-.challan.danger .hacker { width: 40%; }
-.challan.danger .screen { gap: 12px; }
-@media (max-width: 680px) {
-  #scene.challan { gap: 14px; padding-top: 12px; }
-  .challan .chat-header h1 { font-size: 17px; }
-  .challan .chat-header { padding: 8px 10px; }
-  .challan .screen { gap: 12px; }
-  .challan.chat .screen { gap: 0; }
-  .challan .choices button { min-height: 44px; }
-  .challan-clues button { min-height: 44px; }
+#scene.fine-evening, #scene.fine-bedtime {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  padding: 8px;
+  gap: 10px;
+}
+#scene:is(.fine-evening,.fine-bedtime) .fine-picture { width: 100%; }
+#scene:is(.fine-evening,.fine-bedtime) .fine-picture svg {
+  width: 100%;
+  height: min(74vw, max(320px, calc(100svh - var(--bar) - 148px)));
+  max-height: none;
+}
+#scene:is(.fine-evening,.fine-bedtime) .fine-story {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  text-align: center;
+  max-width: 1000px;
+}
+.fine-evening .fine-story h1 { display: none; }
+.fine-evening .fine-story .next[hidden] { display: none; }
+.fine-evening .fine-story p { font-weight: 600; max-width: 48ch; }
+.fine-handset { transform-origin: 269px 205px; transform: translate(48px, 134px) rotate(90deg); }
+.fine-ping { display: none; }
+.fine-buzz .fine-handset { animation: shake .17s 8; }
+.fine-buzz .fine-glass, .fine-pickup .fine-glass { fill: #0aaf6e; }
+:is(.fine-buzz,.fine-pickup) .fine-ping { display: inline; }
+.fine-pickup .fine-handset { transform: none; animation: pick-phone .85s ease-in-out; }
+.fine-pickup .fine-book { transform-origin: 213px 263px; transform: translate(-76px, 12px) scale(.7); transition: transform .45s; }
+.fine-pickup .fine-eyes { transform: translate(5px,-4px); }
+.fine-pickup .fine-scroll { transform-origin: 195px 222px; animation: reach-phone .85s ease-in-out; }
+@keyframes pick-phone {
+  0%, 35% { transform: translate(48px,134px) rotate(90deg); }
+}
+@keyframes reach-phone {
+  35% { transform: rotate(44deg) scaleX(1.85); }
+}
+.fine-buzz .fine-rings { display: block; animation: pop .5s 2; }
+main:has(.fine-night) { background-color: #0c1328; color: white; }
+.fine-night .hacker { width: 115px; margin: 0; animation-delay: 0s; }
+.fine-asleep { transform-origin: 160px 295px; animation: sleeping 2.2s infinite alternate ease-in-out; }
+@keyframes sleeping { to { transform: translateY(-4px) rotate(3deg); } }
+.fine-evidence { color: #ff9c91; font-size: 1.12em; overflow-wrap: anywhere; animation: arrive .4s backwards; }
+.mvd-badge { display: grid; place-items: center; align-content: center; width: 46px; height: 46px; border-radius: 50%; background: #143669; border: 3px double #ffdf83; color: #ffdf83; font: bold 12px/1.1 system-ui; }
+.fine-chat .chat-header h1 { font-size: 16px; }
+.fine-notice { display: grid; gap: 8px; padding: 13px; background: white; border-radius: 0 14px 14px; box-shadow: 1px 2px 3px #0001; }
+.fine-notice strong, .fine-morning strong { color: var(--red); }
+.fine-notice small { text-align: right; color: #516077; }
+.fine-hint { display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 700; background: #ffedac; border-radius: 9px; padding: 7px 9px; }
+.fine-hint::before { content: "↓"; font-size: 24px; animation: tap-apk .65s ease-in-out infinite alternate; }
+@keyframes tap-apk { to { transform: translateY(4px); } }
+#fine-file { color: #084e45; background: #ddf5ec; font-size: 14px; text-align: left; padding: 12px 8px; overflow-wrap: anywhere; }
+#fine-file b { display: block; }
+.fine-check .chat-header { border-radius: 12px; text-align: left; padding: 9px; }
+.fine-check .chat-header h1 { font-size: 14px; }
+.fine-device .screen { align-items: center; text-align: center; gap: 17px; }
+.fine-device .choices { width: 100%; }
+.fine-device .choices button:disabled { background: #dce1ec; }
+.fine-alert { color: #392503; background: #ffd470; border: 3px solid; width: 60px; border-radius: 50%; font-size: 36px; }
+#fine-toggle { width: 100%; display: flex; gap: 8px; align-items: center; justify-content: space-between; text-align: left; background: #eaf0fd; color: var(--ink); }
+#fine-toggle::after { content: ""; flex: none; width: 42px; height: 24px; border-radius: 15px; background: radial-gradient(circle at 12px, white 8px, transparent 9px), #637088; }
+#fine-toggle[aria-checked=true]::after { background: radial-gradient(circle at 30px, white 8px, transparent 9px), var(--green); }
+.fine-access { border: 1px solid #edbc8c; background: #fff4de; padding: 10px; font-size: 14px; border-radius: 10px; }
+.fine-spinner { width: 52px; height: 52px; border: 6px solid #e2eaff; border-top-color: var(--blue); border-radius: 50%; animation: fine-spin .65s linear infinite; }
+.fine-login .screen { background: #eef3fc; animation: fine-launch .5s ease-out; }
+.fine-login .mvd-badge { width: 78px; height: 78px; font-size: 19px; }
+.fine-plate { padding: 10px 18px; border-radius: 6px; border: 2px solid; background: white; font-weight: bold; letter-spacing: 2px; }
+@keyframes fine-launch { from { background: white; } }
+@keyframes fine-spin { to { transform: rotate(360deg); } }
+:is(.fine-home,.fine-drawer) .screen { min-height: 480px; justify-content: flex-start; padding: 7px 12px 30px; text-align: center; }
+.fine-home .screen {
+  color: white;
+  background:
+    radial-gradient(ellipse 92% 38% at 13% 93%, #14234f 0 99%, transparent 100%),
+    radial-gradient(ellipse 90% 46% at 95% 85%, #394690 0 99%, transparent 100%),
+    radial-gradient(circle at 77% 29%, #fff3bc 0 6%, transparent 6.3%),
+    linear-gradient(#182953, #7867bc 23%, #ffaf93 45%, #573779 73%);
+  animation: arrive .35s;
+}
+.fine-home .phone::after { background: white; }
+.fine-status { display: flex; justify-content: space-between; align-items: center; padding: 0 6px; font-size: 12px; }
+.fine-status svg { width: 52px; }
+.fine-clock { text-align: left; padding-left: 9px; font: 300 52px/1.6 "Segoe UI", sans-serif; letter-spacing: -2px; }
+.fine-clock small { font-size: 14px; margin-left: 5px; font-weight: 600; letter-spacing: 0; }
+.fine-apps { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px 3px; font-size: 11px; font-weight: 600; }
+.app-tile { display: grid; justify-items: center; align-content: start; gap: 4px; overflow-wrap: anywhere; }
+.app-tile svg { width: 42px; max-width: 95%; filter: drop-shadow(0 2px 2px #15173229); }
+.fine-home .fine-apps { margin-top: auto; text-shadow: 0 1px 3px #09173e; }
+.fine-home .fine-dock { margin-top: 0; background: #ffffff35; border-radius: 20px; padding: 10px 3px; }
+.fine-dock span { display: none; }
+#fine-drawer { margin: 4px auto; color: white; background: #16265a; border: 1px solid #ffffff96; box-shadow: none; padding: 9px 14px; }
+#fine-drawer::before { content: "⌃"; margin-right: 6px; }
+.fine-drawer .screen { background: #f4f6ff; gap: 24px; }
+.fine-drawer .fine-apps { animation: arrive .3s; }
+.fine-search { color: #31456d; background: white; border-radius: 16px; padding: 10px; margin-top: auto; font-weight: 600; }
+.fine-drawer .app-tile svg { animation: check-row .5s ease-in-out; }
+.fine-drawer .app-tile:nth-child(n+5) svg { animation-delay: .55s; }
+.fine-drawer .app-tile:nth-child(n+9) svg { animation-delay: 1.1s; }
+@keyframes check-row { 50% { transform: scale(1.12); } }
+.fine-bedtime .fine-picture { animation: lights-out 1.8s ease-in-out; }
+@keyframes lights-out { from { filter: brightness(1.7); } }
+.fine-debits { display: grid; width: 100%; gap: 6px; }
+.fine-debits b { display: flex; justify-content: space-between; padding: 10px; background: #fff1ec; border-radius: 8px; animation: arrive .3s backwards; }
+.fine-debits span { color: var(--red); }
+.fine-debits b:nth-child(2) { animation-delay: .3s; }
+.fine-debits b:nth-child(3) { animation-delay: .6s; }
+#fine-cousin { background: var(--green); animation: shake .28s 1s 4; }
+@media (max-width: 760px) {
+  #scene.fine-room { grid-template-columns: minmax(0,1fr); gap: 14px; max-width: 480px; padding-block: 18px; }
+  .fine-picture svg { max-height: 34svh; }
+  .fine-story { font-size: 16px; gap: 11px; justify-items: center; text-align: center; }
+  .fine-night .hacker { width: 72px; }
+  .fine-device .screen { gap: 11px; }
 }

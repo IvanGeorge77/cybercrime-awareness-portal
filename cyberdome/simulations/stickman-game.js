@@ -16,7 +16,7 @@
     { title: 'Scene 13 · Wedding cards', start: weddingCards, award: 'wedding' },
     { title: 'Scene 14 · KYC message', start: kycMessage, award: 'kyc' },
     { title: 'Scene 15 · Courier call', start: courierCall, award: 'courier' },
-    { title: 'Scene 16 · Traffic challan', start: trafficChallan, award: 'challan' }
+    { title: 'Scene 16 · Fake traffic fine', start: trafficFine, award: 'challan' }
   ];
   const nextScene = document.querySelector('#next-scene');
   const skipped = new Set();
@@ -25,7 +25,7 @@
   const awards = {
     password: 20, verification: 10, report: 30, whatsapp: 35,
     decline: 10, inspectedDecline: 5, safety: 35, arrest: 30, wedding: 25, kyc: 25, courier: 25,
-    challan: 10, avoidedApk: 15
+    challan: 35
   };
   const maximum = Object.values(awards).reduce((sum, points) => sum + points, 0);
   document.querySelector('#maximum').textContent = maximum;
@@ -33,7 +33,6 @@
   const score = () => [...earned].reduce((sum, key) => sum + awards[key], 0);
   const pointsFor = key => earned.has(key) ? awards[key] : 0;
   const callPoints = () => pointsFor('decline') + pointsFor('inspectedDecline');
-  const challanPoints = () => pointsFor('challan') + pointsFor('avoidedApk');
   const icon = name => `<svg class="icon" viewBox="0 0 80 80" aria-hidden="true"><use href="#${name}"/></svg>`;
   const next = `<button class="next" type="button">Continue
     <svg viewBox="0 0 32 22" aria-hidden="true"><path d="M2 11Q15 10 30 11M20 2L30 11 20 20"/></svg>
@@ -763,66 +762,72 @@
     }
 
     function conversationScene() {
-      const actor = document.querySelector('#actor').innerHTML;
-      scene.className = 'conversation answering';
-      scene.innerHTML = `
-        <div class="call-line" aria-live="polite"></div>
-        <div class="caller friend hold">${actor}<b>You</b></div>
-        <div class="phone call-phone">
-          <div class="screen">
-            <div class="portrait">M</div><b>Rahul's Mother</b>
-            <div class="call-state" role="status">Ringing…</div>
-            <div class="sound" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-          </div>
-        </div>
-        <div class="caller mother hold">${actor}<b>Rahul's Mother</b></div>
-        ${next}`;
-      translateTemplate(scene);
-      let turn = 0;
-      const advance = find('.next');
-      const speech = find('.call-line');
-      function speak() {
-        const [speaker, line] = conversation[turn];
-        speech.className = 'call-line ' + speaker + '-line';
-        speech.innerHTML = bubble(line);
-        find('.speaking')?.classList.remove('speaking');
-        find('.' + speaker).classList.add('speaking');
-        find('.mother').classList.toggle('worried', turn === 1 || turn === 3);
-        if (turn === conversation.length - 1) advance.textContent = t('End call');
-      }
-      speech.classList.add('mother-line');
-      speech.innerHTML = bubble('Incoming call…');
-      advance.disabled = true;
-      setTimeout(() => {
-        if (!advance.isConnected) return;
-        scene.classList.remove('answering');
-        find('.call-state').textContent = t('Connected');
-        speak();
-        advance.disabled = false;
-      }, 1050);
-      scene.focus({ preventScroll: true });
-      window.scrollTo(0, 0);
-      advance.onclick = () => {
-        if (++turn < conversation.length) {
-          speak();
-          return;
-        }
-        advance.disabled = true;
-        scene.classList.add('ending');
-        find('.speaking').classList.remove('speaking');
-        find('.call-state').textContent = t('Call ended');
-        setTimeout(() => {
-          if (!advance.isConnected) return;
-          checked.add(callIndex);
-          show(6, 'success verified', 'hold', 'I’m glad I called first!', {
-            screen: `${icon('shield')}<h1>Rahul didn’t ask for money</h1>
-              <p>Someone else may be using his WhatsApp. Don’t send money.</p>`,
-            after: () => ready() ? message(true) : investigate()
-          });
-        }, 950);
-      };
+      phoneConversation("Rahul's Mother", "M", conversation, () => {
+        checked.add(callIndex);
+        show(6, 'success verified', 'hold', 'I’m glad I called first!', {
+          screen: `${icon('shield')}<h1>Rahul didn’t ask for money</h1>
+            <p>Someone else may be using his WhatsApp. Don’t send money.</p>`,
+          after: () => ready() ? message(true) : investigate()
+        });
+      });
     }
     message();
+  }
+
+  function phoneConversation(contact, initial, lines, onEnd, incoming = false) {
+    const actor = document.querySelector('#actor').innerHTML;
+    scene.className = 'conversation answering' + (incoming ? ' incoming-cousin' : '');
+    scene.innerHTML = `
+      <div class="call-line" aria-live="polite"></div>
+      <div class="caller friend hold">${actor}<b>You</b></div>
+      <div class="phone call-phone">
+        <div class="screen">
+          <div class="portrait">${initial}</div><b>${contact}</b>
+          <div class="call-state" role="status">Ringing…</div>
+          <div class="sound" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
+      <div class="caller mother hold">${actor}<b>${contact}</b></div>
+      ${next}`;
+    translateTemplate(scene);
+    let turn = 0;
+    const advance = find('.next');
+    const speech = find('.call-line');
+    function speak() {
+      const [speaker, line] = lines[turn];
+      speech.className = 'call-line ' + speaker + '-line';
+      speech.innerHTML = bubble(line);
+      find('.speaking')?.classList.remove('speaking');
+      find('.' + speaker).classList.add('speaking');
+      find('.mother').classList.toggle('worried', incoming || turn === 1 || turn === 3);
+      if (turn === lines.length - 1) advance.textContent = t('End call');
+    }
+    speech.classList.add(incoming ? 'friend-line' : 'mother-line');
+    speech.innerHTML = bubble('Incoming call…');
+    advance.disabled = true;
+    setTimeout(() => {
+      if (!advance.isConnected) return;
+      scene.classList.remove('answering');
+      find('.call-state').textContent = t('Connected');
+      speak();
+      advance.disabled = false;
+    }, 1050);
+    scene.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+    advance.onclick = () => {
+      if (++turn < lines.length) {
+        speak();
+        return;
+      }
+      advance.disabled = true;
+      scene.classList.add('ending');
+      find('.speaking').classList.remove('speaking');
+      find('.call-state').textContent = t('Call ended');
+      setTimeout(() => {
+        if (!advance.isConnected) return;
+        onEnd();
+      }, 950);
+    };
   }
 
   const callChecks = [
@@ -1511,166 +1516,234 @@
         `<b class="ended">Call ended</b><h1>Call forwarding</h1>
           <p>Someone else could receive your calls.</p>
           <b>Never dial a code to cancel a delivery.</b>`,
-        trafficChallan, null, ['wedding-review', dialed ? 'How do I get my calls back?' : 'What was he trying to do?',
+        trafficFine, null, ['wedding-review', dialed ? 'How do I get my calls back?' : 'What was he trying to do?',
           'I’ll check my orders in the app.', 'Continue']);
     }
   }
 
   // Scene 16. All files, permissions, vehicle records and reports are props.
-  function trafficChallan() {
-    const stage = 13; // The stage array groups the early scenes into five steps.
-    const file = `<span class="apk-file">
-      <svg viewBox="0 0 44 50" aria-hidden="true">
-        <path d="M6 2H26L38 14V47H6Z" fill="#f0f6ff" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
-        <path d="M26 2V14H38" fill="#ffdc64" stroke="currentColor" stroke-width="3"/>
-        <text x="22" y="35" font-size="14" font-weight="800" text-anchor="middle" fill="currentColor">APK</text>
-      </svg>
-      <span><b>E-Challan.apk</b><small>7.3 MB · APK</small></span>
-    </span>`;
+  function trafficFine() {
+    const file = 'MVD_eChallan_KL11.apk';
+    const stamp = time => `<b class="fine-time">${time}</b>`;
     const sender = `<div class="chat-header">
-      <span class="portrait" aria-hidden="true">!</span>
-      <div><small>WhatsApp · Unknown number</small><h1>Traffic Notice</h1></div>
-    </div>`;
-    const clues = [
-      ['Unknown number', 'Anyone can choose the name “Traffic Notice”. It doesn’t prove who sent this.'],
-      ['Helmet or seatbelt violation', 'Which rule did I break? The message gives two possibilities and no location.'],
-      ['Challan no. 19XX593063', 'There’s a challan number but no vehicle number. Even a correct plate wouldn’t prove the sender is genuine.'],
-      ['Install now to see the photo or face legal action.', 'The threat is meant to rush you. Leave the chat and check the fine yourself.'],
-      [file, 'An APK installs an Android app. It isn’t a photo. Never install an APK sent by a stranger.']
-    ];
-    const portalButton = '<button id="check-challan">Check official portal</button>';
+      <span class="mvd-badge" aria-label="Kerala MVD">★<b>MVD</b></span>
+      <div><h1>+91 98XXX XXXXX</h1><small>WhatsApp · Unknown number</small></div></div>`;
+    const time = '9:31 PM';
+    const cancel = '<button class="fine-cancel">Cancel</button>';
 
-    show(stage, 'challan incoming', 'hold alert', 'A traffic fine? What did I do?', {
-      screen: `${icon('envelope')}<div class="challan-notice">
-        <small>WhatsApp · Unknown number</small><h1>Traffic Notice</h1>
-        <p>₹1,000 fine · 1 attachment</p></div>
-        <button id="open-whatsapp">Open WhatsApp</button>`
-    });
-    find('#open-whatsapp').onclick = message;
+    // All device screens are game artwork. No file, Android intent or device permissions.
+    function room(night, step = 0) {
+      const events = [
+        ['A silent phone', 'Stickman is asleep. The hidden app is still running. He also allowed it to read messages and notifications.'],
+        ['A payment he never made', 'Far away, a scammer uses stolen payment details to start a transfer. The bank sends Stickman a six-digit code.'],
+        ['The missing SMS', 'The app shares the bank code with the scammer and hides the message. Stickman sees no alert.'],
+        ['Three payments', 'Three payments of ₹15,000 each leave his account. He loses ₹45,000 while he sleeps.'],
+        ['The file spreads', 'The scammer uses his WhatsApp account to send the same APK to 20 people in his family group.']
+      ];
+      const [title, detail] = night ? events[step] : [
+        'After dinner', 'Stickman is reading a book.'];
+      const evidence = ['', '₹15,000', 'OTP · ••••••', '−₹45,000', file + ' × 20'];
+      show(13, 'fine-room ' + (night ? 'fine-night' : 'fine-evening'), '', '');
+      scene.innerHTML = `
+        <div class="fine-picture">
+          ${document.querySelector(night ? '#fine-bedroom' : '#fine-lounge').innerHTML}
+        </div>
+        <div class="fine-story" aria-live="polite">
+          ${stamp(night ? '2:15 AM' : '9:30 PM')}
+          ${night ? hacker : ''}
+          <h1>${title}</h1><p>${detail}</p>
+          ${night && step ? `<b class="fine-evidence">${evidence[step]}</b>` : ''}
+          ${next}
+        </div>`;
+      translateTemplate(scene);
+      const button = find('.next');
+      if (!night) {
+        const picture = find('.fine-picture');
+        button.hidden = true;
+        button.textContent = t('Read message');
+        setTimeout(() => {
+          if (!picture.isConnected) return;
+          scene.classList.add('fine-buzz');
+          find('.fine-time').textContent = time;
+          find('.fine-story p').textContent = t('His phone buzzes on the coffee table. A new WhatsApp message!');
+          button.hidden = false;
+        }, 2600);
+        button.onclick = () => {
+          button.disabled = true;
+          scene.classList.replace('fine-buzz', 'fine-pickup');
+          setTimeout(() => { if (picture.isConnected) message(); }, 1050);
+        };
+      } else {
+        button.onclick = step === events.length - 1 ? morning : () => room(true, step + 1);
+      }
+    }
 
     function message() {
-      show(stage, 'challan chat incoming', 'hold confused', 'Why do I need an app to see a photo?', {
+      show(13, 'chat fine-chat', 'hold confused', 'What? I didn’t jump a signal today. Let me see the photo.', {
         screen: `${sender}<div class="messages">
-          <p><b>Traffic violation notice</b><span>${clues[1][0]}</span>
-            <br><span>${clues[2][0]}</span><b>Fine: ₹1,000</b>
-            <span>${clues[3][0]}</span><time>4:54 pm</time></p>
-          <p>${file}<time>4:54 pm</time></p>
-        </div>
-        <div class="choices">
-          <button id="install-challan">Install app</button>
-          <button id="inspect-challan">Inspect message</button>
-          ${portalButton}
-        </div>`
+          <div class="fine-notice">
+            <b>NOTICE: Traffic Violation Alert</b>
+            <span>Vehicle Reg: KL-11-XX-XXXX</span>
+            <span>Offense: Signal Jumping / Over-speeding</span>
+            <strong>Fine Amount: ₹1,500</strong>
+            <span>Download the attached official challan receipt to view photographic evidence and pay within 24 hours to avoid license suspension.</span>
+            <span class="fine-hint" id="fine-hint">Tap the APK below to see the phone warning.</span>
+            <button id="fine-file" aria-describedby="fine-hint"><b>${file}</b> · 3.8 MB</button>
+            <small>${time}</small>
+          </div>
+          <button id="fine-inspect">Inspect message</button></div>`
       });
-      find('#install-challan').onclick = permissions;
-      find('#inspect-challan').onclick = inspect;
-      find('#check-challan').onclick = () => verify(false);
+      find('#fine-file').onclick = warningScreen;
+      find('#fine-inspect').onclick = inspectFine;
     }
 
-    function inspect() {
-      const seen = new Set();
-      show(stage, 'challan chat', 'hold confused', 'Tap each part of the message to investigate.', {
-        screen: `${sender}<div class="challan-clues">
-          ${clues.map(([label]) => `<button aria-pressed="false">${label}</button>`).join('')}
-        </div>
-        <div class="challan-finding" role="status">
-          <b></b><p>Which details make you suspicious?</p>
-        </div>
-        <div class="choices">${portalButton}</div>`
-      });
-      const count = find('.challan-finding b');
-      const check = find('#check-challan');
-      const update = () => {
-        count.textContent = t('{0} of {1} reviewed', seen.size, clues.length);
-        check.disabled = seen.size !== clues.length;
-      };
-      update();
-      scene.querySelectorAll('.challan-clues button').forEach((button, i) => {
-        button.onclick = () => {
-          seen.add(i);
-          button.setAttribute('aria-pressed', 'true');
-          find('.challan-finding p').textContent = t(clues[i][1]);
-          update();
-          if (!check.disabled) react('hold', 'I’ll check the fine myself.');
-          const target = check.disabled ? find('.challan-finding') : check;
-          target.scrollIntoView({ block: 'nearest' });
-        };
-      });
-      check.onclick = () => verify(false);
-    }
-
-    function permissions() {
-      show(stage, 'challan', 'hold confused', 'Why would a photo need my messages?', {
-        screen: `<small class="challan-tag">Game simulation</small>${file}
-          <h1>Allow this app to read your SMS and contacts?</h1>
-          <p>That could include private messages and bank codes.</p>
-          <button id="deny-challan">Deny and remove app</button>
-          <button id="allow-challan">Allow access</button>
-          <small>Nothing is installed on your device.</small>`
-      });
-      find('#deny-challan').onclick = () => verify(true);
-      find('#allow-challan').onclick = exposed;
-    }
-
-    function verify(installed) {
-      show(stage, 'challan', 'hold', installed ? 'I removed it. Is the fine even real?' : 'I’ll open the official site myself.', {
-        screen: `<small class="challan-tag">Game simulation</small>
-          <b class="challan-url">echallan.parivahan.gov.in</b>
-          <h1>Check challan status</h1>
-          <p>Use the official portal directly, away from the chat.</p>
-          <small>Practice vehicle</small><b class="challan-plate">KL XX XX XXXX</b>
-          <button id="lookup-challan">Check status</button>`
-      });
-      find('#lookup-challan').onclick = () => {
-        show(stage, 'challan', 'hold alert', 'No fine! They wanted me to install that app.', {
-          screen: `<small class="challan-tag">Simulated result</small>${icon('shield')}
-            <b class="challan-plate">KL XX XX XXXX</b>
-            <h1>No pending challans</h1>
-            <p>Even if a real fine exists, never install an app from a chat attachment.</p>
-            <button id="return-challan">Go back to WhatsApp</button>`
-        });
-        find('#return-challan').onclick = () => {
-          show(stage, 'challan chat', 'hold', 'What should I do about this sender?', {
-            screen: `${sender}<div class="messages"><p>${file}</p>
-              <p>Install now to see the photo or face legal action.</p></div>
-              <button id="report-challan">Report and block</button>`
+    function inspectFine() {
+      const checks = [
+        ['Who sent this?', 'The number is unknown. Anyone can copy the MVD badge and use it as a profile picture.'],
+        ['Where is the photo?', 'The file ends in .apk. It installs an Android app. It isn’t a photo or a PDF.'],
+        ['Why only 24 hours?', 'The threat of losing your licence is meant to make you rush. Stop and check first.'],
+        ['Why change my settings?', 'A traffic photo should never need permission to install an app. Cancel the warning and leave unknown installs off.'],
+        ['How do I check the fine?', 'Type echallan.parivahan.gov.in into your browser yourself. Check your vehicle there before paying anything.']
+      ];
+      reviewConditions(13, 'Check the challan', checks,
+        `${sender}<ul class="call-notes"><li>+91 98XXX XXXXX</li><li>MVD_eChallan_KL11<mark>.apk</mark></li>
+          <li>Pay within 24 hours</li><li>Install unknown apps</li><li>KL-11-XX-XXXX · ₹1,500</li></ul>`,
+        () => {
+          earned.add('challan');
+          show(13, 'success', 'happy', 'Good catch! I’ll check the official site myself.', {
+            screen: `${icon('shield')}<h1>Fake challan rejected</h1>
+              <p>You didn’t install the app. Block and report the sender on WhatsApp.</p>
+              <b>echallan.parivahan.gov.in</b><strong>${t('+{0} points', awards.challan)}</strong>`,
+            after: results
           });
-          find('#report-challan').onclick = () => {
-            earned.add('challan');
-            if (!installed) earned.add('avoidedApk');
-            show(stage, 'challan success', 'happy', installed ? 'I stopped before sharing my messages!' : 'That was a fake challan!', {
-              screen: `${icon('shield')}<h1>Reported and blocked</h1>
-                <p>${installed ? 'You denied access and removed the app. In real life, get the device checked too.'
-                  : 'You checked the fine independently and kept the app off your phone.'}</p>
-                <strong>${t('+{0} points', challanPoints())}</strong>
-                <small>No real report was sent.</small>`,
-              after: results
-            });
-          };
-        };
+        }, null, ['wedding-review fine-check', 'Is this really from the MVD?', 'That’s an app, not a photo!', 'Reject message']);
+    }
+
+    function warningScreen() {
+      show(13, 'fine-device', 'hold concerned', 'Why would a government file need extra settings?', {
+        screen: `${stamp(time)}<b class="fine-alert">!</b><h1>Install unknown apps</h1>
+          <p>For your security, your phone is not allowed to install unknown apps from this source.</p>
+          <div class="choices">${cancel}<button id="fine-settings">Settings</button></div>`
+      });
+      find('.fine-cancel').onclick = inspectFine;
+      find('#fine-settings').onclick = settings;
+    }
+
+    function settings() {
+      show(13, 'fine-device', 'hold confused', 'I only wanted to see a photo…', {
+        screen: `${stamp(time)}<h1>Install unknown apps</h1><b>WhatsApp</b>
+          <button id="fine-toggle" role="switch" aria-checked="false">Allow from this source</button>
+          <small>Changing this setting can put your phone at risk. This game cannot change it.</small>
+          <div class="fine-access" hidden><b>${file}</b><p>This app also asks to read messages and notifications.</p></div>
+          <div class="choices">${cancel}<button id="fine-install" disabled>Install</button></div>`
+      });
+      const toggle = find('#fine-toggle');
+      const install = find('#fine-install');
+      toggle.onclick = () => {
+        const on = toggle.getAttribute('aria-checked') !== 'true';
+        toggle.setAttribute('aria-checked', String(on));
+        install.disabled = !on;
+        find('.fine-access').hidden = !on;
+      };
+      find('.fine-cancel').onclick = inspectFine;
+      install.onclick = installed;
+    }
+
+    function installed() {
+      show(13, 'fine-device', 'hold', 'Let’s see that photo.', {
+        screen: `${stamp('9:33 PM')}<h1>App installed</h1><b>${file}</b>
+          <button id="fine-open">Open</button>`
+      });
+      find('#fine-open').onclick = () => {
+        show(13, 'fine-device fine-login', 'hold', 'Is it signing me in?', {
+          screen: `<div class="mvd-badge">★<b>MVD</b></div>
+            <h1>MVD e-Challan</h1><b>Vehicle login</b>
+            <div class="fine-plate">KL-11-XX-XXXX</div>
+            <div class="fine-spinner" aria-hidden="true"></div><p role="status">Signing in…</p>`
+        });
+        const login = find('.fine-spinner');
+        setTimeout(() => { if (login.isConnected) homeScreen(); }, 3000);
       };
     }
 
-    function exposed() {
-      show(stage, 'challan danger', 'scared', 'The app can read my bank messages!', {
-        screen: `${hacker}<h1>Private messages exposed</h1>
-          <div class="challan-leak"><span>Bank SMS · OTP ••••••</span><b>Fake app</b></div>
-          <p>Bank alert: Did you request this payment?</p>
-          <strong>0 points this time</strong><small>Nothing left the game.</small>`,
-        after: recovery
+    function homeScreen() {
+      const apps = [
+        ['Camera', 'camera'], ['Clock', 'clock'], ['Contacts', 'person'], ['Files', 'folder'],
+        ['Gallery', 'picture'], ['Gmail', 'mail'], ['Maps', 'pin'], ['Messages', 'message'],
+        ['Music', 'music'], ['Phone', 'phone'], ['Settings', 'settings'], ['WhatsApp', 'chat']
+      ];
+      const tile = ([label, id]) => `<div class="app-tile">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><use href="#app-${id}"/></svg>
+        <span>${label}</span></div>`;
+      const status = `<div class="fine-status"><b>9:33</b><svg viewBox="0 0 62 15" aria-hidden="true">
+        <path fill="currentColor" d="M0 13L13 1V13ZM18 5Q26-2 35 5L26 14Z"/>
+        <rect x="41" y="3" width="17" height="10" rx="2" fill="none" stroke="currentColor"/>
+        <path stroke="currentColor" stroke-width="6" d="M43 8h12m4 0h2"/></svg></div>`;
+      show(13, 'fine-home', 'hold confused', 'It closed! Where’s the MVD app?', {
+        screen: `${status}<div class="fine-clock">9:33<small>PM</small></div>
+          <div class="fine-apps">${[4, 5, 6, 10].map(i => tile(apps[i])).join('')}</div>
+          <button id="fine-drawer">Check all apps</button>
+          <div class="fine-apps fine-dock">${[9, 7, 11, 0].map(i => tile(apps[i])).join('')}</div>`
       });
+      find('#fine-drawer').onclick = () => {
+        show(13, 'fine-drawer', 'hold confused', 'Where is it?', {
+          screen: `${status}<h1>All apps</h1>
+            <div class="fine-apps">${apps.map(tile).join('')}</div>
+            <div class="fine-search" role="status">Looking for MVD…</div>`
+        });
+        const search = find('.fine-search');
+        setTimeout(() => {
+          if (!search.isConnected) return;
+          search.textContent = t('No MVD icon found');
+          react('hold concerned', 'No MVD icon? I think the app is deleted.');
+          find('.player').insertAdjacentHTML('beforeend', next);
+          translateTemplate(find('.next'));
+          find('.next').onclick = bedtime;
+        }, 1800);
+      };
+    }
+
+    function bedtime() {
+      show(13, 'fine-room fine-night fine-bedtime', '', '');
+      scene.innerHTML = `<div class="fine-picture">${document.querySelector('#fine-bedroom').innerHTML}</div>
+        <div class="fine-story">${stamp('10:00 PM')}<h1>Time for bed</h1>
+          <p>Stickman locks his phone and goes to sleep.</p>${next}</div>`;
+      translateTemplate(scene);
+      find('.next').onclick = () => room(true);
+    }
+
+    function morning() {
+      show(13, 'fine-device fine-morning', 'scared', '₹45,000 gone? I was asleep!', {
+        screen: `${stamp('7:00 AM')}<h1>Inbox · Bank alerts</h1><p>Over morning tea, Stickman sees three emails.</p>
+          <div class="fine-debits">${['2:15', '2:16', '2:17'].map(at => `<b>${at} AM <span>−₹15,000</span></b>`).join('')}</div>
+          <strong>−₹45,000</strong><button id="fine-cousin">Cousin calling…</button>`
+      });
+      find('#fine-cousin').onclick = () => phoneConversation('Your cousin', 'C', [
+        ['mother', 'Hey, did you send an MVD file to our family group last night?'],
+        ['friend', 'No! I was asleep. Did anyone open it?'],
+        ['mother', 'I didn’t. Has your phone been hacked?'],
+        ['friend', 'I installed a traffic fine app. Now ₹45,000 is missing!'],
+        ['mother', 'I’ll warn the family. Use Nila’s phone to call your bank and 1930 now.'],
+        ['friend', 'Thanks! I’ll call right away.']
+      ], recovery, true);
     }
 
     function recovery() {
-      reviewConditions(stage, 'After a fake app', [
-        ['How do I protect my phone?', 'Disconnect the phone from the internet. Ask a trusted adult or technician to help remove the app and check the device.'],
-        ['What about my accounts?', 'Use another trusted device to contact your bank and change exposed passwords. Never share an OTP.'],
-        ['What if money is missing?', 'Call your bank and 1930 immediately. Save the message as evidence and report at cybercrime.gov.in.'],
-        ['How do I check a fine?', 'Open echallan.parivahan.gov.in yourself. Never use a link or app sent with the demand.']
-      ], `<b class="ended">Game simulation</b>${file}
-        <h1>Access granted</h1><p>SMS and contacts could be exposed. Get help right away.</p>`,
-        results, null, ['challan wedding-review', 'What can I do now?', 'Next time I’ll check the official portal.', 'See my score']);
+      const steps = [
+        ['Stop the connection', 'Turn off mobile data and Wi-Fi on the affected phone. Use another trusted phone for the next steps. Ask someone to help you.'],
+        ['Call the bank and 1930 now', 'Tell the bank about all three payments. Ask it to block further payments. Call 1930 right away and keep the complaint number.'],
+        ['Warn the family', 'Call your family from a safe phone. Ask everyone to avoid the attachment and stop sharing it. Anyone who installed it should get help too.'],
+        ['Keep proof and report', 'Save the sender’s number, message, alerts and transaction IDs. Report at cybercrime.gov.in or take the evidence to the cyber police.'],
+        ['Secure your accounts', 'On a safe device, change your banking and email passwords. Review WhatsApp linked devices and sign out any you don’t recognise.'],
+        ['Clean the phone', 'Turn off unknown app installs. Check installed apps in Settings and run Google Play Protect. Get trusted help removing the app before banking on this phone again.'],
+        ['Where could I have stopped?', 'A missing icon doesn’t mean the app is gone. Cancel the install warning and check echallan.parivahan.gov.in yourself.']
+      ];
+      reviewConditions(13, 'What to do now', steps,
+        `<h1>Fake challan</h1><b>−₹45,000</b><p>Use another phone. Call your bank and 1930 now.</p>
+          <b>cybercrime.gov.in</b><small>This game makes no calls or reports.</small>`,
+        results, null, ['wedding-review', 'Nila, can you help me report this?', 'We can do this together.', 'See my score']);
     }
+    room(false);
   }
 
   function success(key) {
@@ -1697,8 +1770,8 @@
 
   function saveBestScore() {
     try {
-      // The earlier edition was scored out of 250. Keep that record on its own scale.
-      const key = 'cd_sim_stickman_best_275';
+      // Keep earlier scores on their original scales.
+      const key = 'cd_sim_stickman_best_285';
       const best = localStorage.getItem(key);
       if (best === null || score() > Number(best)) localStorage.setItem(key, String(score()));
     } catch {
@@ -1739,7 +1812,7 @@
             ? 'Skip SMS links. Check KYC in your bank app or at your branch.'
             : 'If money is taken, call your bank and 1930 immediately. Save the evidence and report it at cybercrime.gov.in.')}
           ${lesson('courier', 'Fake courier call', 'Check orders in the app. Never dial a code for a caller. Check call forwarding if you already did.')}
-          ${lesson(['challan', 'avoidedApk'], 'Fake traffic challan', 'Never install an APK from a message. Check fines directly at echallan.parivahan.gov.in.')}
+          ${lesson('challan', 'Fake traffic fine', 'Never install a WhatsApp APK to check a fine. Visit echallan.parivahan.gov.in yourself.')}
         </dl>
         <button id="replay">Play again</button><a href="index.html">Return to Simulation Lab</a>`
     });

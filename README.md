@@ -11,7 +11,7 @@ A message says your account will be blocked unless you act now. What would you c
 | Section | What you can do |
 | --- | --- |
 | [Learning Hub](https://cybercrime-awareness-portal.pages.dev/learn/) | Study phishing, UPI and online payment fraud, OTP scams, social engineering, identity theft and cyberbullying. Each lesson includes a fictional case study and a knowledge check. |
-| [Stickman Adventure](https://cybercrime-awareness-portal.pages.dev/simulations/stickman-game) | Choose English or Malayalam. Protect an inbox, respond to calls and investigate a fake WhatsApp traffic challan in a fictional story worth up to 275 points. |
+| [Stickman Adventure](https://cybercrime-awareness-portal.pages.dev/simulations/stickman-game) | Choose English or Malayalam. Protect an inbox, respond to calls and investigate a fake WhatsApp traffic challan in a fictional story worth up to 285 points. |
 | [Quiz](https://cybercrime-awareness-portal.pages.dev/quiz/) | Answer 18 questions across the six topics, then review each answer and its explanation. |
 | [Safety Toolkit](https://cybercrime-awareness-portal.pages.dev/toolkit/) | Look up practical steps for passwords, browsing, social media, mobile devices and payments. |
 | [My Progress](https://cybercrime-awareness-portal.pages.dev/progress/) | Check completed lessons, your best game score and your latest quiz result. |
@@ -70,7 +70,7 @@ flowchart TD
     style P fill:#DFEEFB,stroke:#102945,color:#10243F
 ```
 
-For example, completing three lessons and finishing the game gives **3 of 6 lessons** in the sidebar and **50% overall**. Replaying the game can improve the best score. Scores from the previous 250-point edition appear separately and still count as a completed game. Retaking the quiz replaces the previous quiz result.
+For example, completing three lessons and finishing the game gives **3 of 6 lessons** in the sidebar and **50% overall**. Replaying the game can improve the best score. Scores from the earlier 250-point and 275-point editions appear separately and still count as a completed game. Retaking the quiz replaces the previous quiz result.
 
 Use **Next** in the game header to move through scenes during a demonstration. Skipping an unfinished scored scene makes that run a practice run. You can review points earned, but the run does not count towards completion or change your saved best score.
 
@@ -116,6 +116,6 @@ The [live portal](https://cybercrime-awareness-portal.pages.dev/) serves the con
 - Open the homepage at desktop and phone widths. Check the sidebar, mobile drawer and keyboard navigation.
 - Complete a lesson, reload and confirm that both progress displays update.
 - Open the game in both languages. Finish a run and check that the best score appears on My Progress.
-- In Scene 16, check the challan directly or inspect all five clues before verifying and reporting (+25). Try denying permissions and removing the simulated app before verifying (+10), then allowing access and reviewing recovery steps (0). The attachment, vehicle lookup and report are all simulated.
+- In Scene 16, inspect the five clues and reject the fake traffic fine (+35). Installing the simulated app leads to the overnight story, cousin call and recovery steps (0).
 - Submit the quiz, review the explanations and restart it. Test progress reset in a separate browser profile to preserve your own record.
 
