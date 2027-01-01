@@ -15,7 +15,12 @@
 
   // These are board summaries. Each recording has its own timeline.
   // [start in seconds, topic, heading, takeaway, walk across the board]
-  const lessons = {
+  const config = typeof classroomLesson === 'undefined' ? null : classroomLesson;
+  const slug = config?.slug || 'phishing';
+  const male = Boolean(config?.male);
+  const mouthX = male ? 338 : 166;
+  const mouthY = male ? 214 : 159;
+  const lessons = config?.slides || {
     en: [
       [0, 'Cyber safety', 'Phishing', 'How would you spot a fake message?'],
       [12, 'The trick', 'A familiar name', 'Scammers pretend to be someone you trust.'],
@@ -70,7 +75,7 @@
     const toward = left ? -1 : 1;
     const distance = portrait.matches ? 26 : 29;
     const span = walking ? teacher.parentElement.clientWidth * distance * 10 / teacher.clientHeight : 0;
-    const gait = classMotion.walk(legs, travel, toward * span, 8, false);
+    const gait = classMotion.walk(legs, travel, toward * span / (male ? .91 : 1), 8, false, male);
     const position = 50 + toward * distance * (2 * gait.position - 1);
     teacher.style.left = position + '%';
     teacher.style.transform = 'translateX(-50%)';
@@ -83,15 +88,24 @@
       lastSlide = index;
     }
     const {swing, weight: stride, bob} = gait;
-    const energy = classMotion.voice(phishingSpeech[language], audio);
-    classMotion.speak(mouth, 166, 159, energy);
+    const energy = classMotion.voice((config?.speech || phishingSpeech)[language], audio);
+    classMotion.speak(mouth, mouthX, mouthY, energy);
     body.setAttribute('transform', `translate(0 ${bob})`);
     // Lower the pointer while crossing, then gesture with the hand nearest the board.
     const presentingRight = position < 50;
     const pulse = reduced.matches ? 0 : Math.sin(time * 2.3);
     const blink = !reduced.matches && time % 4.7 > 4.55;
-    eyes.setAttribute('transform', blink ? 'translate(0 119) scale(1 .09) translate(0 -119)' : '');
-    turn(head, reduced.matches ? 0 : pulse * 2 + energy * 2, 176, 200);
+    const eyeY = male ? 173 : 119;
+    eyes.setAttribute('transform', blink ? `translate(0 ${eyeY}) scale(1 .09) translate(0 ${-eyeY})` : '');
+    turn(head, reduced.matches ? 0 : pulse * 2 + energy * 2, male ? 334 : 176, male ? 253 : 200);
+    if (male) {
+      // Mirror the whole figure at rest so the raised pointer faces the board.
+      const facing = position < 50 ? 1 : -1;
+      body.setAttribute('transform', `translate(${facing === 1 ? 0 : 340} ${bob}) scale(${facing} 1)`);
+      turn(point, 3 * pulse + stride * 8 + swing * 5, 396, 315);
+      turn(gesture, 2 * pulse - swing * 5, 246, 302);
+      return;
+    }
     const pointerAngle = presentingRight ? -62 + pulse * 3 : 7 + pulse * 6;
     turn(point, (1 - stride) * pointerAngle - 63 * stride + swing * 10, 144, 227);
     turn(gesture, (1 - stride) * -pulse * 10 + 47 * stride - swing * 13, 215, 228);
@@ -104,8 +118,8 @@
   }
 
   function stand() {
-    classMotion.walk(legs, 0, 0, 8, false);
-    classMotion.speak(mouth, 166, 159, 0);
+    classMotion.walk(legs, 0, 0, 8, false, male);
+    classMotion.speak(mouth, mouthX, mouthY, 0);
   }
   stand();
 
@@ -131,7 +145,7 @@
   }
   document.querySelector('#open-reading').onclick = () => {
     revealLesson();
-    const heading = document.querySelector('#sec-intro-phishing');
+    const heading = document.querySelector('#sec-intro-' + slug);
     heading.tabIndex = -1;
     heading.focus();
   };
@@ -158,8 +172,8 @@
       change.setAttribute('aria-label', language === 'ml' ? 'ഭാഷ മാറ്റുക' : 'Change language');
       picker.hidden = true;
       player.hidden = slide.hidden = change.hidden = false;
-      audio.src = '../assets/classroom/phishing-' + language + '.mp3';
-      audio.setAttribute('aria-label', language === 'ml' ? 'ഫിഷിംഗ് ക്ലാസ്' : 'Phishing classroom');
+      audio.src = '../assets/classroom/' + slug + '-' + language + '.mp3';
+      audio.setAttribute('aria-label', get('#class-title').textContent);
       draw();
       audio.focus({preventScroll: true});
       audio.play().catch(e => {

@@ -17,7 +17,7 @@ const classMotion = (() => {
   }
 
   // Ease into and out of a crossing. Each foot travels only on its own step.
-  function walk(legs, progress, distance, steps, guest) {
+  function walk(legs, progress, distance, steps, guest, trousers = false) {
     const ramp = .12;
     const edge = Math.min(progress, 1 - progress);
     const eased = (edge < ramp ? edge * edge / (2 * ramp) : edge - ramp / 2) / (1 - ramp);
@@ -42,7 +42,10 @@ const classMotion = (() => {
       const shoe = leg.querySelector('use');
       const top = guest ? bob : -9;
       const ankle = (guest ? 117 : 86) + dy;
-      if (guest) {
+      if (trousers) {
+        shin.setAttribute('d', 'M-23 -6 Q'+(knee-21)+' 43 '+(dx-23)+' '+(ankle+1)+
+          'q15 1 30 0 Q'+(knee+20)+' 46 25 -6Z');
+      } else if (guest) {
         shin.setAttribute('d','M-22 '+top+' Q'+(knee-22)+' 58 '+(dx-17)+' '+ankle+
           'h34 Q'+(knee+22)+' 58 23 '+top+'Z');
       } else {

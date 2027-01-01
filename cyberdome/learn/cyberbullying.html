@@ -7,6 +7,7 @@
   <title>Cyberbullying | Learning Hub | Cybercrime Awareness Portal</title>
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/learning.css" />
+  <link rel="stylesheet" href="../css/classroom.css">
 </head>
 
 <body>
@@ -178,9 +179,14 @@
                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
               </svg></span>Cyberbullying</h1>
-          <p class="cd-page-subtitle">What it is, how it works, how to spot it — and what to do about it.</p>
-        </div>
+</div>
 
+        <div id="phishing-choices" class="cd-hero-actions" role="group" aria-label="Choose how to learn">
+          <p class="cd-page-subtitle" style="flex-basis:100%; margin:0;">Choose the option below that suits how you like to learn.</p>
+          <button type="button" class="cd-btn cd-btn-primary" id="open-reading">Reading</button>
+          <button type="button" class="cd-btn cd-btn-secondary" id="open-class" aria-haspopup="dialog" aria-controls="classroom">Classroom Study</button>
+        </div>
+        <div id="phishing-content" hidden>
         <div class="learn-lesson-actions">
           <span class="learn-lesson-status" data-lesson-current-status="cyberbullying">Read each section and pass the quiz to complete this lesson.</span>
         </div>
@@ -300,6 +306,7 @@
           <a href="identity-theft.html" class="cd-btn cd-btn-secondary">&larr; Previous lesson: Identity Theft</a>
           <a href="../quiz/index.html" class="cd-btn cd-btn-primary">Test yourself: take the Quiz &rarr;</a>
         </nav>
+        </div>
       </main>
       <footer class="cd-footer">
         <div class="cd-footer-inner">
@@ -335,6 +342,10 @@
   </div>
   <script src="../js/main.js"></script>
   <script src="../js/learning.js"></script>
+  <script src="../js/classroom-data/cyberbullying.js"></script>
+  <script src="../js/lesson-room.js"></script>
+  <script src="../js/class-motion.js"></script>
+  <script src="../js/classroom.js"></script>
 </body>
 
 </html>

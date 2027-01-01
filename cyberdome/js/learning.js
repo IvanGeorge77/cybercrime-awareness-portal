@@ -73,6 +73,8 @@
       var feedback = form.querySelector('[data-check-feedback]');
       var article = form.closest('article');
       var caseStudy = article.querySelector('.learn-case-study');
+      var recording = caseStudy.querySelector('audio');
+      var caseFinished = !recording;
       var quiz = form.closest('section');
       var reading = Array.from(article.querySelectorAll('section')).filter(function (section) {
         return section !== caseStudy && section !== quiz;
@@ -93,6 +95,7 @@
       var onward = document.querySelector('.learn-lesson-nav .cd-btn-primary');
 
       function showStep(index, moveFocus) {
+        if (index === 2 && !caseFinished) return;
         step = index;
         steps.forEach(function (sections, number) {
           sections.forEach(function (section) { section.hidden = number !== step; });
@@ -100,6 +103,7 @@
         back.hidden = step === 0;
         back.textContent = step === 2 ? 'Back to case study' : 'Back to reading';
         next.hidden = step === 2;
+        next.disabled = step === 1 && !caseFinished;
         next.textContent = step === 0 ? 'Next: Case study' : 'Next: Quiz';
         if (onward) onward.hidden = step !== 2 || !isComplete(slug);
         if (moveFocus) {
@@ -110,6 +114,25 @@
         }
       }
       back.onclick = function () { showStep(step - 1, true); };
+      if (recording) recording.addEventListener('ended', function () {
+        if (caseFinished || !recording.ended) return;
+        var played = recording.played;
+        var watchedUntil = 0;
+        for (var i = 0; i < played.length; i++) {
+          if (played.start(i) > watchedUntil + 0.25) break;
+          watchedUntil = played.end(i);
+        }
+        var status = caseStudy.querySelector('#case-progress');
+        var malayalam = caseStudy.querySelector('[data-case="ml"]').getAttribute('aria-pressed') === 'true';
+        if (watchedUntil < recording.duration - 0.25) {
+          recording.currentTime = watchedUntil;
+          status.textContent = malayalam ? 'കാണാതെ പോയ ഭാഗം ഇവിടെ തുടങ്ങുന്നു. തുടരാൻ പ്ലേ അമർത്തൂ.' : 'Press Play to continue from the first part you skipped.';
+          return;
+        }
+        caseFinished = true;
+        next.disabled = false;
+        status.textContent = malayalam ? 'കേസ് സ്റ്റഡി പൂർത്തിയായി. ഇനി ക്വിസിലേക്ക് പോകാം.' : 'Case study complete. You can now start the quiz.';
+      });
       next.onclick = function () { showStep(step + 1, true); };
       showStep(0, false);
 
