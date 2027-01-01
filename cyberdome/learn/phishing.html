@@ -64,6 +64,13 @@
                     class="cd-nav-label">Cyberbullying</span></a></li>
             </ul>
           </li>
+          <li><a href="../quiz/index.html" class="cd-nav-link"><svg width="20" height="20" viewBox="0 0 24 24"
+                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                <path d="M12 17h.01" />
+              </svg><span class="cd-nav-label">Quiz</span></a></li>
           <li class="cd-has-submenu">
             <div class="cd-nav-row"><a href="../simulations/index.html" class="cd-nav-link"><svg width="20" height="20"
                   viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -84,13 +91,6 @@
                     Adventure</span></a></li>
             </ul>
           </li>
-          <li><a href="../quiz/index.html" class="cd-nav-link"><svg width="20" height="20" viewBox="0 0 24 24"
-                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                aria-hidden="true">
-                <circle cx="12" cy="12" r="10" />
-                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
-                <path d="M12 17h.01" />
-              </svg><span class="cd-nav-label">Quiz</span></a></li>
           <li><a href="../toolkit/index.html" class="cd-nav-link"><svg width="20" height="20" viewBox="0 0 24 24"
                 fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
                 aria-hidden="true">
@@ -181,25 +181,26 @@
                 <rect x="2" y="4" width="20" height="16" rx="2" />
                 <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
               </svg></span>Phishing</h1>
-          <button type="button" class="cd-btn cd-btn-primary" id="open-class" aria-haspopup="dialog" aria-controls="classroom">
-            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <rect x="2" y="3" width="20" height="15" rx="2"/><path d="M12 18v3M7 21h10"/><path fill="currentColor" stroke="none" d="M10 6.5v8l6-4z"/>
-            </svg>Classroom
-          </button>
+
           </div>
-          <p class="cd-page-subtitle">What it is, how it works, how to spot it — and what to do about it.</p>
         </div>
 
+        <div id="phishing-choices" class="cd-hero-actions" role="group" aria-label="Choose how to learn">
+          <p class="cd-page-subtitle" style="flex-basis:100%; margin:0;">Choose the option below that suits how you like to learn.</p>
+          <button type="button" class="cd-btn cd-btn-primary" id="open-reading">Reading</button>
+          <button type="button" class="cd-btn cd-btn-secondary" id="open-class" aria-haspopup="dialog" aria-controls="classroom">Classroom Study</button>
+        </div>
+        <div id="phishing-content" hidden>
         <div class="learn-lesson-actions">
           <span class="learn-lesson-status" data-lesson-current-status="phishing">Read each section and pass the quiz to complete this lesson.</span>
         </div>
 
         <article class="learn-article">
           <section aria-labelledby="sec-intro-phishing">
-            <h2 id="sec-intro-phishing">Introduction</h2>
-            <p>Phishing is a type of cybercrime where an attacker pretends to be a trustworthy person or organisation —
-              a university, bank, delivery company or colleague — to trick you into revealing passwords, OTPs, bank
-              details or other sensitive information, or into opening malicious attachments and links.</p>
+            <h2 id="sec-intro-phishing">What is phishing?</h2>
+            <p>Imagine getting a message that says your bank account will close tonight. It asks you to tap a link and sign in.
+              Someone posing as your bank may be trying to steal your password or a one-time code. That trick is called phishing.</p>
+            <p>To check the message, open the bank app you already use or call the number printed on your card.</p>
           </section>
           <section aria-labelledby="sec-how-phishing">
             <h2 id="sec-how-phishing">How it works</h2>
@@ -373,6 +374,7 @@
           <a href="index.html" class="cd-btn cd-btn-secondary">&larr; Back to Learning Hub</a>
           <a href="upi-fraud.html" class="cd-btn cd-btn-primary">Next lesson: UPI and Online Payment Fraud &rarr;</a>
         </nav>
+        </div>
       </main>
       <footer class="cd-footer">
         <div class="cd-footer-inner">
@@ -391,29 +393,6 @@
               complaints. Report fraud in India on <strong>1930</strong> or at <a href="https://cybercrime.gov.in/"
                 target="_blank" rel="noopener">cybercrime.gov.in</a>.</p>
           </div>
-          <nav aria-label="Footer quick navigation">
-            <h3>Quick Navigation</h3>
-            <ul>
-              <li><a href="../index.html">Home</a></li>
-              <li><a href="../about.html">About</a></li>
-              <li><a href="../simulations/index.html">Simulation Lab</a></li>
-              <li><a href="../quiz/index.html">Quiz &amp; Assessment</a></li>
-              <li><a href="../toolkit/index.html">Safety Toolkit</a></li>
-              <li><a href="../progress/index.html">My Progress</a></li>
-              <li><a href="../resources.html">Contact &amp; Resources</a></li>
-            </ul>
-          </nav>
-          <nav aria-label="Footer learning links">
-            <h3>Learning Hub</h3>
-            <ul>
-              <li><a href="../learn/phishing.html">Phishing</a></li>
-              <li><a href="../learn/upi-fraud.html">UPI and Online Payment Fraud</a></li>
-              <li><a href="../learn/otp-scams.html">OTP Scams</a></li>
-              <li><a href="../learn/social-engineering.html">Social Engineering</a></li>
-              <li><a href="../learn/identity-theft.html">Identity Theft</a></li>
-              <li><a href="../learn/cyberbullying.html">Cyberbullying</a></li>
-            </ul>
-          </nav>
           <nav aria-label="Official reporting links">
             <h3>Official Reporting</h3>
             <ul>

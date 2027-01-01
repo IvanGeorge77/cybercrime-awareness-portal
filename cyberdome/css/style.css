@@ -298,6 +298,7 @@ button { font: inherit; cursor: pointer; }
 
 /* Tips + reporting panels */
 .cd-tips-list { margin: 0 0 1rem 1.25rem; color: var(--cd-text); line-height: 1.75; }
+.cd-journey + .cd-report-panel { margin-top: clamp(1.5rem, 3vw, 2.5rem); }
 .cd-report-panel {
   background: #fdf3e3; border: 1px solid var(--cd-warning); border-radius: var(--cd-radius); padding: 1.5rem;
 }
@@ -337,7 +338,7 @@ button { font: inherit; cursor: pointer; }
 
 /* Footer (rich portal footer on every page) */
 .cd-footer { background: #fff5e2; border-top: 1px solid var(--cd-border); color: var(--cd-text-secondary); margin-top: auto; }
-.cd-footer-inner { max-width: 1180px; margin: 0 auto; padding: 2rem 1.5rem 1.4rem; display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 1.5rem; }
+.cd-footer-inner { max-width: 1180px; margin: 0 auto; padding: 2rem 1.5rem 1.4rem; display: grid; grid-template-columns: 1.6fr 1fr; gap: 1.5rem; }
 .cd-footer h3 { color: var(--cd-text); font-size: 0.95rem; margin: 0 0 0.6rem; text-transform: uppercase; letter-spacing: 0.05em; }
 .cd-footer p { font-size: 0.9rem; margin: 0 0 0.6rem; }
 .cd-footer ul { list-style: none; margin: 0; padding: 0; }

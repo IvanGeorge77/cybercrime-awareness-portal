@@ -63,6 +63,13 @@
                     class="cd-nav-label">Cyberbullying</span></a></li>
             </ul>
           </li>
+          <li><a href="../quiz/index.html" class="cd-nav-link cd-active" aria-current="page"><svg width="20" height="20"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                <path d="M12 17h.01" />
+              </svg><span class="cd-nav-label">Quiz</span></a></li>
           <li class="cd-has-submenu">
             <div class="cd-nav-row"><a href="../simulations/index.html" class="cd-nav-link"><svg width="20" height="20"
                   viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -83,13 +90,6 @@
                     Adventure</span></a></li>
             </ul>
           </li>
-          <li><a href="../quiz/index.html" class="cd-nav-link cd-active" aria-current="page"><svg width="20" height="20"
-                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="10" />
-                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
-                <path d="M12 17h.01" />
-              </svg><span class="cd-nav-label">Quiz</span></a></li>
           <li><a href="../toolkit/index.html" class="cd-nav-link"><svg width="20" height="20" viewBox="0 0 24 24"
                 fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
                 aria-hidden="true">
@@ -189,10 +189,10 @@
           </ul>
           <p id="quiz-last-score" data-quiz-last style="color:var(--cd-text-secondary); margin:0 0 1rem;">No quiz
             attempt yet in this browser.</p>
-          <a href="#quiz-card" class="cd-btn cd-btn-primary">Start Quiz</a>
+          <button type="button" id="start-quiz" class="cd-btn cd-btn-primary">Start Quiz</button>
         </div>
 
-        <div class="quiz-progress-wrap">
+        <div class="quiz-progress-wrap" hidden>
           <div
             style="display:flex; justify-content:space-between; margin-bottom:0.5rem; font-size:0.85rem; color:var(--cd-text-secondary);">
             <span>Topic: <span id="current-topic" style="color:var(--cd-primary); font-weight:600;"></span></span>
@@ -203,11 +203,11 @@
           </div>
         </div>
 
-        <div class="cd-card" id="quiz-card">
+        <div class="cd-card" id="quiz-card" hidden>
           <form id="quiz-form" novalidate>
             <div id="question-area">
               <div class="question-block">
-                <h3 class="question-text" id="question-text"></h3>
+                <h3 class="question-text" id="question-text" tabindex="-1"></h3>
                 <div class="quiz-options" id="options-container"></div>
               </div>
             </div>
@@ -230,6 +230,7 @@
           <div class="review-list" id="review-list"></div>
 
           <button type="button" class="cd-btn cd-btn-secondary" id="restart-quiz">Restart Quiz</button>
+          <a href="../simulations/stickman-game.html" class="cd-btn cd-btn-primary">Try a simulation <span aria-hidden="true">&rarr;</span></a>
         </div>
       </main>
 
@@ -250,29 +251,6 @@
               It does not register or investigate cybercrime complaints. Report fraud in India on <strong>1930</strong>
               or at <a href="https://cybercrime.gov.in/" target="_blank" rel="noopener">cybercrime.gov.in</a>.</p>
           </div>
-          <nav aria-label="Footer quick navigation">
-            <h3>Quick Navigation</h3>
-            <ul>
-              <li><a href="../index.html">Home</a></li>
-              <li><a href="../about.html">About</a></li>
-              <li><a href="../simulations/index.html">Simulation Lab</a></li>
-              <li><a href="../quiz/index.html">Quiz &amp; Assessment</a></li>
-              <li><a href="../toolkit/index.html">Safety Toolkit</a></li>
-              <li><a href="../progress/index.html">My Progress</a></li>
-              <li><a href="../resources.html">Contact &amp; Resources</a></li>
-            </ul>
-          </nav>
-          <nav aria-label="Footer learning links">
-            <h3>Learning Hub</h3>
-            <ul>
-              <li><a href="../learn/phishing.html">Phishing</a></li>
-              <li><a href="../learn/upi-fraud.html">UPI and Online Payment Fraud</a></li>
-              <li><a href="../learn/otp-scams.html">OTP Scams</a></li>
-              <li><a href="../learn/social-engineering.html">Social Engineering</a></li>
-              <li><a href="../learn/identity-theft.html">Identity Theft</a></li>
-              <li><a href="../learn/cyberbullying.html">Cyberbullying</a></li>
-            </ul>
-          </nav>
           <nav aria-label="Official reporting links">
             <h3>Official Reporting</h3>
             <ul>

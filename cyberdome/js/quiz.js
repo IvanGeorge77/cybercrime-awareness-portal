@@ -250,7 +250,14 @@ function initQuiz() {
 
   if (!quizForm) return;
 
-  renderQuestion();
+  const startButton = document.getElementById('start-quiz');
+  startButton.addEventListener('click', () => {
+    renderQuestion();
+    startButton.closest('.cd-card').hidden = true;
+    document.querySelector('.quiz-progress-wrap').hidden = false;
+    document.getElementById('quiz-card').hidden = false;
+    document.getElementById('question-text').focus();
+  }, { once: true });
 
   document.getElementById('submit-quiz').addEventListener('click', submitQuiz);
   document.getElementById('next-question').addEventListener('click', nextQuestion);

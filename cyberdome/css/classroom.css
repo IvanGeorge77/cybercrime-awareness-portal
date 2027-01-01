@@ -157,3 +157,12 @@ body:has(#classroom[open]) { overflow: hidden; }
   .case-notes span { font-size: 4cqw; }
   .case-notes code { font-size: 3.65cqw; }
 }
+#phishing-choices[hidden], #phishing-content[hidden] { display: none; }
+#phishing-choices > .cd-page-subtitle { padding-bottom: .85rem; }
+#classroom.class-session { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; background: #132738; }
+#classroom.class-session .class-view { height: 100%; display: flex; flex-direction: column; justify-content: center; }
+#classroom.class-session .class-stage { width: min(100%, calc((100dvh - 134px) * 16 / 9)); align-self: center; }
+#classroom.class-session header { background: #fffefa; }
+@media (max-width: 620px) and (orientation: portrait) {
+  #classroom.class-session .class-stage { width: min(100%, calc((100dvh - 134px) * .8)); }
+}

@@ -123,7 +123,23 @@
     stand();
   }
 
-  document.querySelector('#open-class').onclick = () => dialog.showModal();
+  const choices = document.querySelector('#phishing-choices');
+  const lessonContent = document.querySelector('#phishing-content');
+  function revealLesson() {
+    choices.hidden = true;
+    lessonContent.hidden = false;
+  }
+  document.querySelector('#open-reading').onclick = () => {
+    revealLesson();
+    const heading = document.querySelector('#sec-intro-phishing');
+    heading.tabIndex = -1;
+    heading.focus();
+  };
+  document.querySelector('#open-class').onclick = () => {
+    dialog.classList.add('class-session');
+    dialog.showModal();
+    if (document.fullscreenEnabled) get('.class-view').requestFullscreen().catch(() => {});
+  };
   get('#class-close').onclick = async () => {
     if (document.fullscreenElement) await document.exitFullscreen();
     dialog.close();
@@ -159,6 +175,12 @@
     animate();
   };
   audio.onpause = audio.onended = audio.onseeked = () => { if (language) draw(); };
+  audio.onended = async () => {
+    if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+    dialog.close();
+    revealLesson();
+    lessonContent.querySelector('.learn-step-nav button:last-child').click();
+  };
   audio.onerror = () => {
     if (!language || !audio.hasAttribute('src')) return;
     error.textContent = language === 'ml' ? 'ഓഡിയോ തുറക്കാനായില്ല. ഭാഷ വീണ്ടും തിരഞ്ഞെടുക്കൂ.' :

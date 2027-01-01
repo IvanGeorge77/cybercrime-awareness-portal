@@ -37,6 +37,8 @@
   }
 
   function paintStatus() {
+    var simulationNext = document.querySelector('[data-simulation-next]');
+    if (simulationNext) simulationNext.hidden = !LESSON_SLUGS.every(isComplete);
     document.querySelectorAll('[data-lesson-status]').forEach(function (el) {
       var slug = el.getAttribute('data-lesson-status');
       if (el.tagName === 'SPAN' && el.classList.contains('cd-status-pill')) {
@@ -154,4 +156,5 @@
     window.CD_LESSON_SLUGS = LESSON_SLUGS;
   });
   window.addEventListener('pageshow', paintStatus);
+  window.addEventListener('storage', paintStatus);
 })();
