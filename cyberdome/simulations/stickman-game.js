@@ -30,6 +30,16 @@
   const maximum = Object.values(awards).reduce((sum, points) => sum + points, 0);
   document.querySelector('#maximum').textContent = maximum;
   const earned = new Set();
+  let triedPrizeLink = false;
+  let triedPayment = false;
+
+  function markUnsafeChoice(button) {
+    button.disabled = true;
+    button.classList.add('unsafe-choice');
+    button.prepend('✗ ');
+  }
+  const pointsCheer = new Audio('../assets/points-cheer.mp3');
+  let displayedScore = 0;
   const score = () => [...earned].reduce((sum, key) => sum + awards[key], 0);
   const pointsFor = key => earned.has(key) ? awards[key] : 0;
   const callPoints = () => pointsFor('decline') + pointsFor('inspectedDecline');
@@ -106,7 +116,13 @@
   // Only authored markup enters the scene. The practice password stays in the input.
   function show(stage, layout, pose, line, { screen = '', note = '', after, extra = '' } = {}) {
     clearPassword();
-    document.querySelector('#score').textContent = score();
+    const total = score();
+    if (total > displayedScore) {
+      pointsCheer.currentTime = 0;
+      pointsCheer.play().catch(() => {});
+    }
+    displayedScore = total;
+    document.querySelector('#score').textContent = total;
     updateNavigation(stage, layout === 'results');
     const title = stage ? t(stages[stage - 1].title) : '';
     document.querySelector('#stage').textContent = layout === 'results'
@@ -190,6 +206,8 @@
   function chooseLanguage() {
     setLanguage('en');
     earned.clear();
+    triedPrizeLink = false;
+    triedPayment = false;
     skipped.clear();
     show(0, 'intro language', 'greet',
       'Choose your language<br><span lang="ml">ഭാഷ തിരഞ്ഞെടുക്കൂ</span>');
@@ -437,16 +455,11 @@
       screen: email + `<div class="choices">
         <button id="click">Click link</button>
         <button id="inspect">Inspect link</button>
-        <button id="reject">Reject email</button>
       </div>`
     });
     find('#click').onclick = () => warning(false);
+    if (triedPrizeLink) markUnsafeChoice(find('#click'));
     find('#inspect').onclick = inspect;
-    find('#reject').onclick = () => show(4, 'rejected', 'hold', 'I left the link alone. Can I report it?', {
-      screen: `<div class="blocked">${icon('envelope')}</div><h1>You left the link alone</h1>
-        <p>Tap “Inspect link” to check the email. You can report it without opening the website.</p>`,
-      after: inbox
-    });
   }
 
   // Display only. Never navigate to the SMS address or send account data.
@@ -502,6 +515,7 @@
           </div>`
       });
       const buttons = scene.querySelectorAll('.clue');
+      if (triedPrizeLink) markUnsafeChoice(find('#click'));
       revealReviewedClues(seen);
       function update() {
         seen.forEach(i => {
@@ -510,7 +524,8 @@
         });
         if (seen.size === clues.length) {
           find('.choices').hidden = false;
-          find('#click').disabled = find('#report').disabled = false;
+          find('#click').disabled = triedPrizeLink;
+          find('#report').disabled = false;
           react('hold', 'The offer looks fake. What should I do?');
         }
         guideNextClue();
@@ -619,6 +634,7 @@
         </svg>`;
 
   function warning(inspected) {
+    triedPrizeLink = true;
     show(inspected ? 5 : 4, 'danger', 'scared', 'Oh no! That prize was a trick!', {
       screen: `${hacker}<h1>Watch out for fake prizes</h1>
         <p>A fake website can trick you into sharing your password or a code from your phone.</p>
@@ -626,6 +642,7 @@
         <strong>No real website opened.</strong>`,
       after: inbox
     });
+    find('.next').textContent = t('Retry');
   }
 
   const moneyClues = [
@@ -673,31 +690,25 @@
     function message(final = false) {
       const options = final
         ? `${pay}<button id="report-money">Reject and report</button>`
-        : `${pay}<button id="reject-money">Reject request</button>
-          <button id="inspect-money">Inspect message</button>
-          <button id="contact">Call Rahul’s mother</button>`;
+        : `${pay}<button id="inspect-money">Inspect message</button>`;
       show(6, final ? 'chat final-choice' : 'chat incoming', final ? 'hold' : 'hold confused',
         final ? 'Rahul didn’t ask for money. What now?' : 'Why does Rahul need ₹1,000?', {
           screen: `${final ? '' : '<div class="chat-notice" role="status">WhatsApp · Rahul (Friend)<small>3 new messages</small></div>'}
             ${chat}<div class="choices">${options}</div>`
         });
       find('#pay').onclick = () => payment(final);
+      if (triedPayment) markUnsafeChoice(find('#pay'));
       if (final) {
         find('#report-money').onclick = () => {
           if (ready() && !earned.has('whatsapp')) success('whatsapp');
         };
       } else {
-        find('#contact').onclick = call;
         find('#inspect-money').onclick = investigate;
-        find('#reject-money').onclick = () => show(6, 'rejected', 'hold', 'I haven’t paid. Is Rahul okay?', {
-          screen: `<div class="blocked">${icon('envelope')}</div><h1>You kept your money safe</h1>
-            <p>Call Rahul or his family on a number you already have. Ask if he needs help.</p>`,
-          after: () => message()
-        });
       }
     }
 
     function payment(final) {
+      triedPayment = true;
       show(6, 'loss', 'scared', 'Oh no! Rahul didn’t get the money!', {
         screen: `<div class="processing">Sending money…</div>
           <div class="lost">−₹1,000</div><h1>The scammer got the money</h1>
@@ -915,7 +926,7 @@
       <circle cx="50" cy="39" r="18" fill="#6556a8"/>
       <path d="M17 81C22 51 78 51 83 81Q50 110 17 81" fill="#6556a8"/>
     </svg>`;
-    const profile = `<div class="stranger">${avatar}<div><b>Mira</b><small>Unknown contact</small></div></div>`;
+    const profile = `<span class="stranger">${avatar}<span><b>Mira</b><small>Unknown contact</small></span></span>`;
     const invitation = 'Can we have a video call?';
     const caller = `<small>Video call</small>${avatar}<h1>Mira</h1><p>Unknown contact</p>`;
     const ringing = `${caller}<b class="ringing">Incoming video call…</b>`;
@@ -927,8 +938,11 @@
     if (entry === 'threat') return blackmail(!earned.has('decline'));
 
     show(7, 'browsing', 'hold', 'Who’s Mira? I don’t know her.', {
-      screen: `<h1>My feed</h1>
+      screen: `<button type="button" class="new-chat">${profile}<span class="chat-preview">That view is amazing! Where did you take it?</span>
+          <span class="chat-tap-hint"><span aria-hidden="true">↑</span> Tap Mira’s message to open the chat</span></button>
+        <div class="photo-feed-title"><i aria-hidden="true"></i><b>Instagram</b></div>
         <div class="post">
+          <div class="post-author"><span aria-hidden="true">S</span><strong>@stickman</strong></div>
           <svg viewBox="0 0 280 185" aria-hidden="true">
             <rect width="280" height="185" fill="#bde6ff"/>
             <circle cx="213" cy="44" r="25" fill="#ffcf48"/>
@@ -937,11 +951,11 @@
             <path d="M0 102Q128 176 280 113V185H0Z" fill="#399979"/>
             <path d="M0 168Q140 115 280 145V185H0Z" fill="#81cfb0"/>
           </svg>
+          <div class="post-reactions" aria-hidden="true">♡ &nbsp; ◯ &nbsp; ↗</div>
           <b>Weekend hike</b><p>Made it to the top!</p>
-        </div>
-        <div class="new-chat">${profile}<p>That view is amazing! Where did you take it?</p></div>`,
-      after: chatRequest
+        </div>`
     });
+    find('.new-chat').onclick = chatRequest;
 
     function chatRequest() {
       show(7, 'invitation', 'hold', 'We just met. She wants a video call already?', {

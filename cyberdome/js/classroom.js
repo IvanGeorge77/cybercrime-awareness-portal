@@ -66,13 +66,14 @@
     const left = cues.slice(0, index + 1).filter(cue => cue[4]).length % 2 === 1;
     const travel = !reduced.matches && crossing ? Math.min(1, (time - at) / 4) : 1;
     const walking = travel < 1;
-    const stride = Math.min(1, travel * 10, (1 - travel) * 10);
+
     const toward = left ? -1 : 1;
     const distance = portrait.matches ? 26 : 29;
-    const position = 50 + toward * distance * (2 * travel - 1);
+    const span = walking ? teacher.parentElement.clientWidth * distance * 10 / teacher.clientHeight : 0;
+    const gait = classMotion.walk(legs, travel, toward * span, 8, false);
+    const position = 50 + toward * distance * (2 * gait.position - 1);
     teacher.style.left = position + '%';
-    const facing = travel < .95 ? -toward : toward;
-    teacher.style.transform = `translateX(-50%) scaleX(${facing})`;
+    teacher.style.transform = 'translateX(-50%)';
     dialog.classList.toggle('class-left', left);
     slide.style.opacity = walking ? Math.max(0, travel * 6 - 5) : 1;
     if (lastSlide !== index) {
@@ -81,22 +82,19 @@
       slide.querySelector('p').textContent = advice;
       lastSlide = index;
     }
-    const beat = Math.PI * 8 * travel;
-    const swing = stride * Math.sin(beat);
-    legs.forEach((leg, i) => {
-      const lift = stride * Math.max(0, (i ? -1 : 1) * Math.cos(beat));
-      leg.setAttribute('transform', `translate(0 ${-13 * lift}) rotate(${swing * 19})`);
-    });
-    body.setAttribute('transform', `translate(0 ${-4 * Math.abs(swing)})`);
-    const energy = audio.paused || audio.ended ? 0 :
-      parseInt(phishingSpeech[language][Math.floor(time * 25)] || '0', 16) / 15;
-    mouth.setAttribute('transform', `translate(0 159) scale(1 ${energy}) translate(0 -159)`);
+    const {swing, weight: stride, bob} = gait;
+    const energy = classMotion.voice(phishingSpeech[language], audio);
+    classMotion.speak(mouth, 166, 159, energy);
+    body.setAttribute('transform', `translate(0 ${bob})`);
+    // Lower the pointer while crossing, then gesture with the hand nearest the board.
+    const presentingRight = position < 50;
     const pulse = reduced.matches ? 0 : Math.sin(time * 2.3);
     const blink = !reduced.matches && time % 4.7 > 4.55;
     eyes.setAttribute('transform', blink ? 'translate(0 119) scale(1 .09) translate(0 -119)' : '');
     turn(head, reduced.matches ? 0 : pulse * 2 + energy * 2, 176, 200);
-    turn(point, (1 - stride) * (7 + pulse * 6) - 63 * stride + swing * 10, 144, 227);
-    turn(gesture, (1 - stride) * -pulse * 10 + 47 * stride + swing * 13, 215, 228);
+    const pointerAngle = presentingRight ? -62 + pulse * 3 : 7 + pulse * 6;
+    turn(point, (1 - stride) * pointerAngle - 63 * stride + swing * 10, 144, 227);
+    turn(gesture, (1 - stride) * -pulse * 10 + 47 * stride - swing * 13, 215, 228);
   }
 
   function animate() {
@@ -104,6 +102,12 @@
     draw();
     if (!audio.paused && !audio.ended) frame = requestAnimationFrame(animate);
   }
+
+  function stand() {
+    classMotion.walk(legs, 0, 0, 8, false);
+    classMotion.speak(mouth, 166, 159, 0);
+  }
+  stand();
 
   function reset() {
     cancelAnimationFrame(frame);
@@ -115,7 +119,8 @@
     picker.hidden = false;
     change.hidden = slide.hidden = player.hidden = error.hidden = true;
     teacher.removeAttribute('style');
-    for (const part of [body, mouth, eyes, head, point, gesture, ...legs]) part.removeAttribute('transform');
+    for (const part of [body, eyes, head, point, gesture]) part.removeAttribute('transform');
+    stand();
   }
 
   document.querySelector('#open-class').onclick = () => dialog.showModal();

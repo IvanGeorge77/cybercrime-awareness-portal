@@ -1,6 +1,7 @@
 .lesson-heading { display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; margin-bottom: .4rem; }
 .lesson-heading .cd-page-title { margin: 0; }
 #open-class { padding-inline: 1rem; }
+main:has(.learn-case-study:not([hidden])) #open-class { display: none; }
 #open-class svg { color: #ffdb8a; }
 body:has(#classroom[open]) { overflow: hidden; }
 #classroom {
@@ -132,4 +133,27 @@ body:has(#classroom[open]) { overflow: hidden; }
   #classroom { width: min(96vw, calc((100dvh - 116px) * 16 / 9)); }
   #classroom header, .class-player { padding-block: 0; }
   .class-view:fullscreen .class-stage { width: min(100%, calc((100dvh - 96px) * 16 / 9)); }
+}
+
+.case-controls { display: flex; gap: .6rem; flex-wrap: wrap; margin-bottom: .8rem; }
+.case-controls [aria-pressed="true"] { background: #17634f; }
+#case-stage { border-radius: 12px; width: 100%; }
+#case-audio { width: 100%; margin-top: .6rem; }
+#case-stage .jibin { position: absolute; height: 85%; bottom: 2%; left: -25%; transform: translateX(-50%); }
+.case-notes { position: absolute; inset: 4% 35% 5% 3%; display: flex; flex-direction: column; justify-content: center; gap: 1.6cqw; text-align: center; text-wrap: balance; }
+.case-notes strong { color: #ffe7a2; font: bold 3.8cqw/1.3 Georgia,serif; }
+.case-notes span { font-size: 2.35cqw; line-height: 1.55; }
+.case-notes code { background: #183f36; color: white; border-radius: .8cqw; font-size: 2.1cqw; padding: 1cqw; overflow-wrap: anywhere; }
+.case-notes mark { color: #17302f; background: #ffdd78; }
+#case-stage.interview .case-notes { inset-inline: 25%; }
+#case-stage.interview .case-notes strong { font-size: 3.15cqw; }
+#case-stage.interview .class-teacher { left: 82%; }
+@media (max-width: 700px) {
+  #case-stage { aspect-ratio: 4/5; }
+  #case-stage .class-board { inset: 4% 3% 24%; }
+  #case-stage .class-teacher, #case-stage .jibin { height: 47%; }
+  #case-stage .case-notes, #case-stage.interview .case-notes { inset: 2% 3% 38%; }
+  #case-stage .case-notes strong, #case-stage.interview .case-notes strong { font-size: 5.4cqw; }
+  .case-notes span { font-size: 4cqw; }
+  .case-notes code { font-size: 3.65cqw; }
 }

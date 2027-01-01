@@ -52,3 +52,6 @@
   .learn-topic-grid { grid-template-columns: 1fr; }
   .learn-article section { padding: 1.15rem 1.1rem; }
 }
+
+.learn-step-nav { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+.learn-article [hidden], .learn-lesson-nav [hidden] { display: none; }

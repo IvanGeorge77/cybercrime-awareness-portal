@@ -69,47 +69,51 @@
     document.querySelectorAll('[data-knowledge-check]').forEach(function (form) {
       var slug = form.getAttribute('data-lesson-slug');
       var feedback = form.querySelector('[data-check-feedback]');
-      var passed = false;
-      var unread = new Set();
-      var readingStatus = document.createElement('p');
-      readingStatus.setAttribute('role', 'status');
+      var article = form.closest('article');
+      var caseStudy = article.querySelector('.learn-case-study');
+      var quiz = form.closest('section');
+      var reading = Array.from(article.querySelectorAll('section')).filter(function (section) {
+        return section !== caseStudy && section !== quiz;
+      });
+      var steps = [reading, [caseStudy], [quiz]];
+      var step = 0;
+      var controls = document.createElement('nav');
+      controls.className = 'learn-step-nav';
+      controls.setAttribute('aria-label', 'Lesson steps');
+      var back = document.createElement('button');
+      back.type = 'button';
+      back.className = 'cd-btn cd-btn-secondary';
+      var next = document.createElement('button');
+      next.type = 'button';
+      next.className = 'cd-btn cd-btn-primary';
+      controls.append(back, next);
+      article.appendChild(controls);
+      var onward = document.querySelector('.learn-lesson-nav .cd-btn-primary');
 
-      function updateCompletion() {
-        if (!passed) return;
-        if (unread.size) {
-          var heading = unread.values().next().value.querySelector('h2');
-          var link = document.createElement('a');
-          link.href = '#' + heading.id;
-          link.textContent = heading.textContent;
-          readingStatus.replaceChildren('Quiz passed. Finish reading the lesson, starting with ', link, '.');
-          return;
+      function showStep(index, moveFocus) {
+        step = index;
+        steps.forEach(function (sections, number) {
+          sections.forEach(function (section) { section.hidden = number !== step; });
+        });
+        back.hidden = step === 0;
+        back.textContent = step === 2 ? 'Back to case study' : 'Back to reading';
+        next.hidden = step === 2;
+        next.textContent = step === 0 ? 'Next: Case study' : 'Next: Quiz';
+        if (onward) onward.hidden = step !== 2 || !isComplete(slug);
+        if (moveFocus) {
+          var heading = steps[step][0].querySelector('h2');
+          heading.tabIndex = -1;
+          heading.focus();
+          heading.scrollIntoView({block: 'center'});
         }
-        if (!isComplete(slug)) markComplete(slug);
-        readingStatus.textContent = isComplete(slug)
-          ? 'Lesson completed and saved in My Progress.'
-          : 'Lesson completed. Your browser could not save your progress.';
       }
-
-      // Track sections as they come into view, without a timer or an extra click.
-      if (!isComplete(slug) && 'IntersectionObserver' in window) {
-        var observer = new IntersectionObserver(function (entries) {
-          entries.forEach(function (entry) {
-            if (!entry.isIntersecting) return;
-            unread.delete(entry.target);
-            observer.unobserve(entry.target);
-          });
-          updateCompletion();
-        });
-        form.closest('article').querySelectorAll('section').forEach(function (section) {
-          if (!section.contains(form)) {
-            unread.add(section);
-            observer.observe(section);
-          }
-        });
-      }
+      back.onclick = function () { showStep(step - 1, true); };
+      next.onclick = function () { showStep(step + 1, true); };
+      showStep(0, false);
 
       form.addEventListener('submit', function (event) {
         event.preventDefault();
+        if (step !== 2) return;
         var fieldsets = form.querySelectorAll('fieldset[data-correct]');
         var correctCount = 0;
         var lines = [];
@@ -126,13 +130,18 @@
           feedback.className = 'learn-check-feedback ' + (allCorrect ? 'is-pass' : 'is-fail');
           feedback.innerHTML = '<strong>' + (allCorrect ? 'Knowledge check passed' : 'Knowledge check: ' + correctCount + ' of ' + fieldsets.length + ' correct') + '.</strong>' +
             '<ul>' + lines.join('') + '</ul>' +
-            (allCorrect ? '' : '<p>Review the lesson sections above and try again. There is no penalty for retrying.</p>');
+            (allCorrect ? '' : '<p>You can go back to review the lesson and try again. There is no penalty for retrying.</p>');
           feedback.classList.remove('hidden');
         }
         if (allCorrect) {
-          passed = true;
-          if (feedback) feedback.appendChild(readingStatus);
-          updateCompletion();
+          if (!isComplete(slug)) markComplete(slug);
+          if (onward) onward.hidden = false;
+          if (feedback) {
+            var result = document.createElement('span');
+            result.className = 'cd-status-pill is-complete';
+            result.textContent = isComplete(slug) ? '✓ Completed' : 'Completed for this visit';
+            feedback.appendChild(result);
+          }
         }
       });
     });

@@ -1721,3 +1721,27 @@ main:has(.fine-night) { background-color: #0c1328; color: white; }
   .fine-night .hacker { width: 72px; }
   .fine-device .screen { gap: 11px; }
 }
+
+.choices button.unsafe-choice:disabled {
+  color: #922c30;
+  background: #ffedeb;
+  border-color: #aa4045;
+  opacity: 1;
+  cursor: default;
+}
+
+.browsing .new-chat { margin: 0 0 .5rem; padding: .65rem .85rem; border-left: 4px solid #8354ba; }
+.browsing .new-chat .stranger { text-align: left; }
+.browsing .new-chat p { margin-bottom: 0; }
+.photo-feed-title, .post-author { display: flex; align-items: center; gap: .55rem; }
+.photo-feed-title { margin: .3rem 0 .5rem; font: italic bold 1.4rem Georgia, serif; }
+.photo-feed-title i { display: grid; place-items: center; width: 1.45rem; height: 1.45rem; border-radius: .45rem; background: linear-gradient(35deg,#eeae42,#c94386,#714da8); }
+.photo-feed-title i::after { content: ''; width: .65rem; height: .65rem; border: 2px solid white; border-radius: 50%; }
+.post-author { padding: .45rem .75rem; font-size: .85rem; }
+.post-author span { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; color: white; background: #345488; }
+.browsing .post svg { display: block; max-height: 145px; margin: 0; background: #bde6ff; }
+.post-reactions { margin: .25rem .85rem; font-size: 1.15rem; color: #663b79; }
+.browsing button.new-chat { display: block; width: 100%; text-align: left; font: inherit; text-transform: none; color: inherit; background: #efecff; cursor: pointer; }
+.new-chat .chat-preview { display: block; margin-top: .35rem; }
+.new-chat .chat-tap-hint { display: flex; align-items: center; gap: .45rem; margin-top: .45rem; color: #502e76; font-size: .9rem; font-weight: 700; }
+.chat-tap-hint [aria-hidden] { font-size: 1.2rem; }

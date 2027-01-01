@@ -457,6 +457,7 @@ const stickmanMalayalam = Object.freeze({
   "Weekend hike": "അവധിദിവസം മല കയറി",
   "Made it to the top!": "ഹോ, ഒടുവിൽ മുകളിലെത്തി!",
   "That view is amazing! Where did you take it?": "എന്തൊരു ഭംഗി! ഇതെവിടെ വച്ച് എടുത്തതാ?",
+  "Tap Mira’s message to open the chat": "ചാറ്റ് തുറക്കാൻ മീരയുടെ മെസേജിൽ തൊടൂ",
   "We just met. She wants a video call already?": "ഇപ്പോഴല്ലേ പരിചയപ്പെട്ടത്? അപ്പോഴേക്കും വീഡിയോ കോളോ?",
   "5:12 pm": "വൈകിട്ട് 5:12",
   "5:13 pm": "വൈകിട്ട് 5:13",
