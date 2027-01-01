@@ -54,19 +54,19 @@ const quizQuestions = [
       'Accept the request but cancel before entering the PIN'
     ],
     correct: 2,
-    explanation: 'Correct. You never enter your UPI PIN to receive money. A collect request means the other party is asking you to pay them. The PIN only authorizes money you send.',
+    explanation: 'Correct. A collect request asks you to pay the other party. You never need your UPI PIN to receive money.',
   },
   {
     topic: 'UPI and online payment fraud',
     question: 'Which statement about UPI PIN is true?',
     options: [
       'You enter your UPI PIN to both send and receive money',
-      'You enter your UPI PIN only to send or authorize money',
+      'You never need to enter your UPI PIN to receive money',
       'You should share your UPI PIN with customer care for verification',
-      'Your UPI PIN can be the same as your phone unlock pattern'
+      'A caller needs your UPI PIN to release a refund'
     ],
     correct: 1,
-    explanation: 'Correct. A UPI PIN authorizes money leaving your account. You never need it to receive money, and you should never share it with anyone.',
+    explanation: 'Correct. Your app may ask for your PIN when you check your balance or approve a payment. Receiving money or a refund never requires your PIN.',
   },
   {
     topic: 'UPI and online payment fraud',
