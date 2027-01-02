@@ -1,11 +1,11 @@
 // Both classroom scenes use the recording's clock, including after a seek.
 const classMotion = (() => {
   const smooth = x => x * x * (3 - 2 * x);
-  function voice(track, audio) {
+  function voice(track, audio, peak = 15) {
     if (audio.paused || audio.ended) return 0;
     const frame = (audio.currentTime + .035) * 25;
     const i = Math.floor(frame);
-    const value = index => parseInt(track[index] || '0', 16) / 15;
+    const value = index => parseInt(track[index] || '0', 16) / peak;
     const mix = frame - i;
     return value(i) * (1 - mix) + value(i + 1) * mix;
   }

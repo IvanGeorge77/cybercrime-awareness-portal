@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -89,13 +89,6 @@
                     Adventure</span></a></li>
             </ul>
           </li>
-          <li><a href="../toolkit/index.html" class="cd-nav-link"><svg width="20" height="20" viewBox="0 0 24 24"
-                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                aria-hidden="true">
-                <path
-                  d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
-                <path d="m9 12 2 2 4-4" />
-              </svg><span class="cd-nav-label">Safety Toolkit</span></a></li>
           <li><a href="../progress/index.html" class="cd-nav-link cd-active" aria-current="page"><svg width="20"
                 height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -112,12 +105,7 @@
                 <path d="M12 16v-4" />
                 <path d="M12 8h.01" />
               </svg><span class="cd-nav-label">About</span></a></li>
-          <li><a href="../resources.html" class="cd-nav-link"><svg width="20" height="20" viewBox="0 0 24 24"
-                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                aria-hidden="true">
-                <rect x="2" y="4" width="20" height="16" rx="2" />
-                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-              </svg><span class="cd-nav-label">Resources</span></a></li>
+          <li><a href="../reporting.html" class="cd-nav-link"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2 3 6v6c0 5 5 8 9 10 4-2 9-5 9-10V6z"/><path d="m8 12 3 3 5-6"/></svg><span class="cd-nav-label">Reporting and Protection</span></a></li>
         </ul>
       </nav>
       <div class="cd-sidebar-foot">
@@ -172,7 +160,7 @@
         <div class="cd-page-head">
           <h1 class="cd-page-title">My Progress</h1>
           <p class="cd-page-subtitle">Your lesson completions, best game score and latest quiz result — saved only in
-            this browser. CyberDome has no accounts, so progress stays on this device and is not shared anywhere.</p>
+            this browser.</p>
         </div>
 
         <div id="pg-root">
@@ -247,28 +235,23 @@
           </section>
 
           <section class="cd-card" aria-labelledby="pg-reset-title">
-            <h2 id="pg-reset-title">Reset progress</h2>
+            <h2 id="pg-reset-title">Reset my progress</h2>
             <p style="color:var(--cd-text-secondary);">
-              This removes only CyberDome’s own progress data stored in this browser: lesson completions, your best game
-              score, and your latest quiz result. It does not delete anything else stored in your browser by other
-              websites or tools.
+              This removes your progress data stored in this browser
             </p>
             <button type="button" class="cd-btn cd-btn-danger" id="pg-reset-btn" aria-expanded="false"
-              aria-controls="pg-reset-confirm">Reset my progress</button>
+              aria-controls="pg-reset-confirm">Reset</button>
             <div class="cd-empty-state hidden" id="pg-reset-confirm"
               style="margin-top:1rem; border-color:var(--cd-danger);" role="alertdialog"
               aria-labelledby="pg-reset-confirm-title" aria-describedby="pg-reset-confirm-text">
               <p id="pg-reset-confirm-title" style="margin-top:0;"><strong>Are you sure?</strong></p>
-              <p id="pg-reset-confirm-text">All CyberDome progress in this browser will be cleared and cannot be
-                recovered. Other browser data will not be touched.</p>
               <div style="display:flex; flex-wrap:wrap; gap:0.7rem;">
-                <button type="button" class="cd-btn cd-btn-danger" id="pg-reset-confirm-btn">Yes, reset CyberDome
-                  progress</button>
-                <button type="button" class="cd-btn cd-btn-secondary" id="pg-reset-cancel-btn">Cancel</button>
+                <button type="button" class="cd-btn cd-btn-danger" id="pg-reset-confirm-btn">Yes</button>
+                <button type="button" class="cd-btn cd-btn-secondary" id="pg-reset-cancel-btn">No</button>
               </div>
             </div>
             <p class="hidden" id="pg-reset-done" style="color:var(--cd-success); font-weight:600; margin-top:1rem;"
-              role="status">Progress reset. Your CyberDome results in this browser have been cleared.</p>
+              role="status">Your CyberDome results in this browser have been cleared.</p>
           </section>
         </div>
         <noscript>

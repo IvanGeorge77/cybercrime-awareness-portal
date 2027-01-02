@@ -133,6 +133,14 @@
       </g></g>
     </svg>
   </div>`;
+  const caseStage = document.querySelector('#upi-case #case-stage');
+  if (caseStage) {
+    // This teacher shares the phishing classroom rig and has independent SVG references.
+    caseStage.insertAdjacentHTML('beforeend', femaleTeacher
+      .replace(/id="/g, 'id="upi-')
+      .replace(/href="#/g, 'href="#upi-')
+      .replace(/url\(#/g, 'url(#upi-'));
+  }
   document.body.insertAdjacentHTML('beforeend', `  <dialog id="classroom" aria-labelledby="class-title">
     <div class="class-view">
     <header>
